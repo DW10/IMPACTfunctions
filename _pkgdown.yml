@@ -11,3 +11,85 @@ navbar:
       text: UCLH network setup
       href: articles/FAQ.html#installing-the-package-on-rstudio-server-uclh-network
 
+articles:
+- title: Building a study dataset
+  navbar: ~
+  contents:
+  - selecting_cohorts
+  - extracting_features
+- title: Specialist data
+  navbar: Specialist data
+  contents:
+  - PCA_data
+- title: Help
+  navbar: Help
+  contents:
+  - FAQ
+
+reference:
+- title: Loading data
+  desc: Open an IMPACT extract or the synthetic dataset.
+  contents:
+  - load_dataset
+  - load_synthetic_dataset
+  - attach_dataset
+  - impact_dataset
+  - is_impact_dataset
+  - generate_synthetic_dataset
+  - get_synthetic_cache_dir
+- title: Selecting a cohort
+  desc: >
+    `cohort_` functions apply a group of eligibility criteria;
+    `cohort_enforce_` functions apply a single criterion.
+  contents:
+  - cohort_complete_admissions
+  - cohort_procedure_codes
+  - starts_with("cohort_enforce_")
+  - eligibility_criteria_add
+  - eligibility_criteria_check
+- title: Medications
+  desc: Find, clean, filter and summarise medication administrations.
+  contents:
+  - search_drug_names
+  - preproccess_MAR
+  - filter_medication
+  - calculate_medication_feature
+- title: Flowsheets
+  desc: Find, filter and summarise flowsheet measurements such as pain scores and observations.
+  contents:
+  - search_flowsheet_name
+  - filter_flowsheet_data
+  - calculate_flowsheet_feature
+- title: Procedure times
+  contents:
+  - calculate_procedure_times
+  - calculate_procedure_times_diagnostics_plot
+- title: Patient-controlled analgesia (PCA)
+  contents:
+  - fetch_pca_data
+  - proccess_pca_data
+  - pca_diagnostics
+- title: Patient characteristics
+  contents:
+  - recode_ethnicity
+- title: Dictionaries
+  desc: Reference tables used by the functions, kept in step with the shared IMPACT dictionary.
+  contents:
+  - IMPACT_dictionary
+  - starts_with("dictionary_")
+- title: internal
+  contents:
+  - check_OPCS
+  - bg_pref_penalty
+  - floor_step_by_med
+  - has_half_mg_evidence
+  - nearest_half_ml
+  - safe_floor_step
+  - sum_distinct
+  - upper_bg_rate_by_med
+  - dict_url
+  - github_url
+  - github_url_issues
+
+redirects:
+- ["articles/intro.html", "articles/IMPACTfunctions.html"]

@@ -1,8 +1,8 @@
 ---
-title: "selecting_cohorts"
+title: "Selecting cohorts"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{selecting_cohorts}
+  %\VignetteIndexEntry{Selecting cohorts}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
