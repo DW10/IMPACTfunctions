@@ -22,7 +22,9 @@ calculate_flowsheet_feature(
 
 \item{format}{The format to return: \strong{"joined"} or \strong{"table"}.}
 
-\item{feature}{The feature to extract: \strong{"binary"}, \strong{"sum_values"}, \strong{"mean_values"}, \strong{"count_of_values"}, \strong{"list_values"}.}
+\item{feature}{The feature to extract: \strong{"binary"}, \strong{"sum_values"}, \strong{"mean_values"}, \strong{"median_values"}, \strong{"count_of_values"}, \strong{"list_values"}.
+\code{"sum_values"}, \code{"mean_values"} and \code{"median_values"} coerce \code{value} to numeric first.
+\code{"list_values"} returns each link_column's values as a single \code{"|"}-separated string.}
 
 \item{feature_name}{The name for the returned feature column.}
 
@@ -37,7 +39,7 @@ Either a table of the feature of interest or the dataset left joined with the fe
 }
 \description{
 For more details see the help vignette:
-\code{vignette("extracting_features", package = "IMPACTfunctions")}
+\code{vignette("flowsheets", package = "IMPACTfunctions")}
 }
 \examples{
 \dontshow{

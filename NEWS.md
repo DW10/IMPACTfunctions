@@ -1,3 +1,64 @@
+# IMPACTfunctions 0.2.0.9001
+
+## Breaking changes
+
+* `search_flowsheet_name()` now takes `string` before `flowsheet`. Positional
+  calls written for 0.2.0 need updating.
+* `calculate_flowsheet_feature(feature = "list_values")` now returns a single
+  `"|"`-separated string per link column instead of a list-column.
+
+## Flowsheet data
+
+* `search_flowsheet_name()` follows the `search_drug_names()` pattern:
+  `search_column` defaults to both `flowsheet_question_name` and
+  `flowsheet_row_epic_id`, soft search matches either, and strict search on
+  `flowsheet_row_epic_id` works (it previously errored, which also broke
+  `filter_flowsheet_data(check_search = TRUE)` with that column).
+* `calculate_flowsheet_feature()`:
+  * gains `feature = "median_values"`.
+  * coerces `value` to numeric for `"sum_values"`, `"mean_values"` and
+    `"median_values"`.
+  * the multiple-flowsheet check now fires: mixing flowsheet IDs aborts unless
+    `override_flowsheet_check = TRUE`. Previously it never triggered.
+  * warns, rather than aborting with an empty "Multiple flowsheet IDs" error,
+    when the filtered flowsheet has no rows.
+* `filter_flowsheet_data()` works when `timeframe` is not supplied. Its
+  documented default previously failed with "object 'timeframe_df' not found".
+
+## Documentation
+
+* The intro vignette is now the "Get started" page (`vignette("IMPACTfunctions")`),
+  with an overview of every function family and the article that covers it (#79).
+* The README is shorter and links to the website. The function coverage table
+  moved to Get started.
+* The pkgdown reference index is grouped by function family, and articles have
+  readable titles.
+* The "Selecting cohorts" article is rewritten: complete admissions, single
+  criteria and `diagnostics = TRUE`, OPCS code rules, combining and flagging
+  cohorts, and reporting with `eligibility_criteria`. It no longer mentions
+  functions that don't exist (#79).
+* "Extracting features" is split into new "Medications" and "Flowsheets"
+  articles that cover every argument of the search, filter and calculate
+  functions, including `mar_source`, routes, the safety checks, OME and the
+  multiple-flowsheet check. Old links redirect to Medications (#79).
+* New "Worked example" article builds a tonsillectomy analgesia study dataset
+  from start to finish: cohorts, patient characteristics, analgesia before and
+  during surgery, recovery opioids, pain scores and procedure duration, with a
+  table of the study's steps the package doesn't yet cover (#79).
+* New "Procedure times" article explains how `calculate_procedure_times()`
+  picks start and end times, with a worked example and how to choose the width
+  limits. The "PCA data" article is rewritten for `fetch_pca_data()`,
+  `proccess_pca_data()`, `pca_diagnostics()` and `filter_medication(mar_source =
+  "PCA")`. Both are shown without output until the synthetic data has `Phases`
+  and PCA flowsheets (#91). This completes the vignette overhaul (#79).
+* New `CONTRIBUTING.md` with the branch workflow, how to run and add tests, and
+  how to update the dictionaries. These developer notes moved out of the FAQ.
+
+## Medication data
+
+* `search_drug_names()` errors on an invalid `search_column` and requires a
+  single column for strict search.
+
 # IMPACTfunctions 0.2.0
 
 First tagged release. CI runs again, there is a test suite, and the

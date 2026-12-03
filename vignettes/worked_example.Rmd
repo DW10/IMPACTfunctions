@@ -1,0 +1,370 @@
+---
+title: "Worked example: tonsillectomy analgesia"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Worked example: tonsillectomy analgesia}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+This article builds a complete study dataset from start to finish, using the
+functions covered in the other articles. It is a simplified version of the
+dataset behind a real study of analgesia for tonsillectomy at UCLH
+([tonsillectomy_analgesia](https://github.com/DW10/tonsillectomy_analgesia)).
+That study was written before this package existed, so its code uses older
+helper functions. Here every step uses the current package.
+
+The study asks: **for patients having their tonsils or adenoids removed, how does
+the analgesia given around surgery relate to opioid use and pain afterwards?**
+We will build one row per operation with these columns:
+
+| Column | Meaning | Article |
+|---|---|---|
+| `cohort_name` | Tonsillectomy, adenoidectomy or both | [Selecting cohorts](selecting_cohorts.html) |
+| `coblation` | Tonsils removed with a coblation device | [Selecting cohorts](selecting_cohorts.html) |
+| `age`, `adult`, `sex` | Patient characteristics | This article |
+| `pre_op_paracetamol` | Paracetamol given before surgery | [Medications](medications.html) |
+| `intra_op_…` | Simple analgesia and opioids given in theatre | [Medications](medications.html) |
+| `recovery_opioid_given`, `recovery_opioid_doses`, `recovery_ome` | Opioids in the six hours after surgery | [Medications](medications.html) |
+| `pain_rest_24h_median` | Median pain score at rest in the 24 hours after surgery | [Flowsheets](flowsheets.html) |
+| `procedure_minutes` | How long the operation took | [Procedure times](procedure_times.html) |
+
+```{r setup, message = FALSE}
+library(IMPACTfunctions)
+library(arrow)
+library(dplyr)
+library(lubridate)
+```
+
+# 1. Load the data
+
+On a real extract you would run:
+
+```{r, eval = FALSE}
+impact <- load_dataset(folder_path = "/IMPACT_data/20261112",
+                       prefix = "Periop_",
+                       suffix = ".parquet")
+```
+
+Here we use the synthetic dataset, so the code runs anywhere. The synthetic
+values are random, so **the numbers below mean nothing**: only the code carries
+over. A few steps need tables or columns the synthetic data doesn't have yet;
+those are shown without output and explained where they appear.
+
+```{r, message = FALSE}
+attach_dataset(load_synthetic_dataset())
+```
+
+```{r, include = FALSE}
+if (exists("eligibility_criteria")) rm(eligibility_criteria)
+```
+
+# 2. Select the cohort
+
+Start from complete admissions, keep only the first operation of each admission
+(so every feature can be joined on `admission_csn`), and remove patients who have
+opted out of data sharing.
+
+```{r}
+base <- cohort_complete_admissions(Procedures, enforce_single_procedure = TRUE) %>%
+  cohort_enforce_opt_out()
+```
+
+The study compares three mutually exclusive groups. Each group excludes every
+other mouth (OPCS chapter F) operation, so it contains only the operation of
+interest.
+
+```{r}
+rest_of_chapter <- c(paste0("F0", 1:9), paste0("F", 10:33), paste0("F", 36:99))
+
+tonsil_only <- base %>%
+  cohort_procedure_codes(cohort_name = "Tonsillectomy",
+                         include_OPCS = c("F34", "F35"),
+                         exclude_OPCS = c("E20", rest_of_chapter),
+                         verbose = FALSE) %>%
+  collect()
+
+adenoid_only <- base %>%
+  cohort_procedure_codes(cohort_name = "Adenoidectomy",
+                         include_OPCS = "E20",
+                         exclude_OPCS = c("F34", "F35", rest_of_chapter),
+                         add_to_eligability_criteria = FALSE,
+                         verbose = FALSE) %>%
+  collect()
+
+both <- base %>%
+  cohort_procedure_codes(cohort_name = "Adenotonsillectomy",
+                         include_OPCS = c("F34", "F35", "E20"),
+                         exclude_OPCS = rest_of_chapter,
+                         add_to_eligability_criteria = FALSE,
+                         verbose = FALSE) %>%
+  collect() %>%
+  filter(!case_id %in% c(tonsil_only$case_id, adenoid_only$case_id))
+
+study <- bind_rows(tonsil_only, adenoid_only, both) %>%
+  mutate(cohort_name = factor(cohort_name,
+                              levels = c("Tonsillectomy", "Adenoidectomy", "Adenotonsillectomy")))
+
+count(study, cohort_name, .drop = FALSE)
+```
+
+Surgical technique is recorded as an extra code, so add it as a flag:
+
+```{r}
+coblation <- base %>%
+  cohort_procedure_codes(include_OPCS = c("Y10.1", "F34.7", "F35.2"),
+                         add_to_eligability_criteria = FALSE,
+                         verbose = FALSE) %>%
+  collect()
+
+study <- study %>% mutate(coblation = case_id %in% coblation$case_id)
+```
+
+The eligibility table records every step, ready for a CONSORT diagram. The
+`cohort_procedure_codes()` rows show procedures remaining rather than removed
+until [#93](https://github.com/SAFEHR-data/IMPACTfunctions/issues/93) is fixed.
+
+```{r}
+eligibility_criteria %>%
+  as_tibble() %>%
+  select(type, text, n_prior, n_filtered)
+```
+
+# 3. Patient characteristics
+
+Age and sex come from `Demographics`, joined on `mrn`.
+
+```{r}
+study <- study %>%
+  left_join(Demographics %>% select(mrn, dob, sex, ethnicity) %>% collect(),
+            by = "mrn") %>%
+  mutate(age = time_length(interval(dob, as_date(operation_date)), "years"),
+         adult = age >= 18)
+
+study %>% summarise(n = n(), median_age = median(age), adults = sum(adult))
+```
+
+The study grouped ethnicity into the five ONS categories with
+`recode_ethnicity()`. This is shown without output: the synthetic `Demographics`
+uses different ethnicity labels from the ones the function expects
+([#97](https://github.com/SAFEHR-data/IMPACTfunctions/issues/97)).
+
+```{r, eval = FALSE}
+study <- study %>% mutate(ethnicity_5 = recode_ethnicity(ethnicity))
+```
+
+# 4. Analgesia before surgery
+
+Did the patient have paracetamol on the ward before going to theatre? The
+synthetic routes are random, so this example overrides the route check; on real
+data you would leave it on.
+
+```{r, message = FALSE}
+pre_op_paracetamol <- filter_medication(study,
+                                        medication = "paracetamol",
+                                        timeframe = "pre_op",
+                                        verbose = FALSE)
+
+study <- calculate_medication_feature(study,
+                                      MAR = pre_op_paracetamol,
+                                      format = "joined",
+                                      feature = "binary",
+                                      feature_name = "pre_op_paracetamol",
+                                      override_route_check = TRUE,
+                                      verbose = FALSE)
+```
+
+# 5. Analgesia in theatre
+
+The study's main exposure is what the anaesthetist gave: simple analgesia
+(paracetamol, a non-steroidal anti-inflammatory and dexamethasone) with or
+without an opioid. Filter the theatre MARs **once** for all the drugs, then
+calculate each feature from that subset.
+
+This section is shown without output: the synthetic MAR doesn't yet record where
+each dose was given, which `mar_source` needs
+([#91](https://github.com/SAFEHR-data/IMPACTfunctions/issues/91)).
+
+```{r, eval = FALSE}
+theatre_drugs <- c("paracetamol", "diclofenac sodium", "dexamethasone",
+                   "morphine sulfate", "fentanyl")
+
+theatre_meds <- filter_medication(study,
+                                  mar_source = c("Anaesthesia", "Operation"),
+                                  medication = theatre_drugs,
+                                  search_column = "simple_generic_name") %>%
+  compute()
+
+# Given or not, for each drug
+for (drug in theatre_drugs) {
+  study <- calculate_medication_feature(
+    study,
+    MAR = theatre_meds %>% filter(simple_generic_name == drug),
+    format = "joined",
+    feature = "binary",
+    feature_name = paste0("intra_op_", gsub(" ", "_", drug))
+  )
+}
+
+# Total opioid in theatre, as oral morphine equivalent
+intra_op_all <- filter_medication(study,
+                                  mar_source = c("Anaesthesia", "Operation"),
+                                  medication = NULL)
+
+study <- calculate_medication_feature(study,
+                                      MAR = intra_op_all,
+                                      format = "joined",
+                                      feature = "sum_ome",
+                                      feature_name = "intra_op_ome")
+
+study <- study %>%
+  mutate(simple_analgesia = intra_op_paracetamol & intra_op_diclofenac_sodium &
+           intra_op_dexamethasone,
+         intra_op_opioid = intra_op_morphine_sulfate | intra_op_fentanyl)
+```
+
+# 6. Opioids in recovery
+
+The main outcome is opioid use in the six hours after surgery. Filter **every**
+medication in the window once. Then:
+
+- the opioids alone give whether an opioid was needed, and how many doses;
+- all medications give the total oral morphine equivalent, because
+  `sum_ome` must see every opioid (non-opioids add nothing).
+
+```{r, message = FALSE}
+recovery_meds <- filter_medication(study,
+                                   medication = NULL,
+                                   timeframe = "custom",
+                                   t0 = "operation_date",
+                                   t_int = hours(6),
+                                   verbose = FALSE) %>%
+  compute()
+
+recovery_opioids <- recovery_meds %>% filter(!is.na(opioid_name))
+
+study <- study %>%
+  calculate_medication_feature(MAR = recovery_opioids, format = "joined",
+                               feature = "binary",
+                               feature_name = "recovery_opioid_given",
+                               override_route_check = TRUE, verbose = FALSE) %>%
+  calculate_medication_feature(MAR = recovery_opioids, format = "joined",
+                               feature = "count",
+                               feature_name = "recovery_opioid_doses",
+                               override_route_check = TRUE, verbose = FALSE) %>%
+  calculate_medication_feature(MAR = recovery_meds, format = "joined",
+                               feature = "sum_ome",
+                               feature_name = "recovery_ome",
+                               override_route_check = TRUE, verbose = FALSE)
+
+study %>%
+  group_by(cohort_name, .drop = FALSE) %>%
+  summarise(n = n(),
+            opioid_given = sum(recovery_opioid_given),
+            median_ome = median(recovery_ome, na.rm = TRUE))
+```
+
+Some patients here had an opioid but an OME of `0`. Their synthetic doses are
+recorded in `"mg/ml"`, which can't be converted to milligrams, so they add
+nothing to the total. On real data, `sum_ome` prints a warning saying how many
+rows had no OME; check it before trusting the totals.
+
+`count` returns `NA`, not `0`, for patients with no opioid doses. Replace it if
+your analysis needs zeros:
+
+```{r}
+study <- study %>% mutate(recovery_opioid_doses = coalesce(recovery_opioid_doses, 0L))
+```
+
+# 7. Pain after surgery
+
+The secondary outcome is the median pain score at rest in the first 24 hours.
+
+```{r}
+search_flowsheet_name("pain score - at rest", verbose = FALSE)
+```
+
+```{r}
+pain_24h <- filter_flowsheet_data(study,
+                                  search_string = "Verbal pain score - at rest",
+                                  timeframe = "custom",
+                                  t0 = "operation_date",
+                                  t_int = hours(24),
+                                  verbose = FALSE)
+
+study <- calculate_flowsheet_feature(study,
+                                     flowsheet = pain_24h,
+                                     format = "joined",
+                                     feature = "median_values",
+                                     feature_name = "pain_rest_24h_median",
+                                     verbose = FALSE)
+```
+
+In the synthetic data, measurement times are unrelated to operation times, so no
+scores fall in the window: the function warns that the flowsheet is empty and the
+column is all `NA`. On real data most patients have scores. If you see this
+warning on real data, check the search string and the window.
+
+# 8. Procedure duration {#procedure-duration}
+
+`calculate_procedure_times()` reconciles the theatre time stamps in the `Phases`
+table into one start and one end time per anaesthetic. This section is shown
+without output, because the synthetic data has no `Phases` table yet
+([#91](https://github.com/SAFEHR-data/IMPACTfunctions/issues/91)).
+
+```{r, eval = FALSE}
+times <- calculate_procedure_times(study,
+                                   time_column_suffix = "consensus",
+                                   diagnostics = FALSE)
+
+study <- study %>%
+  left_join(times %>% select(anaesthesia_csn, start_time_consensus, end_time_consensus),
+            by = "anaesthesia_csn") %>%
+  mutate(procedure_minutes = as.numeric(difftime(end_time_consensus,
+                                                 start_time_consensus,
+                                                 units = "mins")))
+```
+
+Run it once with `diagnostics = TRUE` first to see the plots for choosing
+`start_width_limit` and `end_width_limit`. See
+[Procedure times](procedure_times.html) for how the times are chosen.
+
+# 9. The study dataset
+
+```{r}
+study_dataset <- study %>%
+  select(case_id, mrn, admission_csn, anaesthesia_csn, cohort_name, coblation,
+         age, adult, sex, pre_op_paracetamol,
+         recovery_opioid_given, recovery_opioid_doses, recovery_ome,
+         pain_rest_24h_median)
+
+glimpse(study_dataset)
+```
+
+It contains patient identifiers, so save it only to the secure environment you
+are working in:
+
+```{r, eval = FALSE}
+saveRDS(study_dataset, "data/tonsillectomy_dataset.rds")
+```
+
+# Not yet covered
+
+The real study also used these, which the package doesn't have functions for
+yet. Until it does, you can query the tables directly with dplyr.
+
+| Feature | Used in the study for | Issue |
+|---|---|---|
+| History of chronic pain, opioid dependence, sleep apnoea (ICD-10 codes) | Confounders | [#85](https://github.com/SAFEHR-data/IMPACTfunctions/issues/85) |
+| Height and weight | Doses per kg | [#86](https://github.com/SAFEHR-data/IMPACTfunctions/issues/86) |
+| Opioids on discharge, and before admission | New opioid prescriptions on discharge | [#87](https://github.com/SAFEHR-data/IMPACTfunctions/issues/87) |
+| ED visits within 7, 14 and 30 days | Complications after discharge | [#88](https://github.com/SAFEHR-data/IMPACTfunctions/issues/88) |
+| Death within 90 days and 1 year | Safety outcome | [#89](https://github.com/SAFEHR-data/IMPACTfunctions/issues/89) |
+| Return to theatre within 7, 14 and 30 days | Bleeding after tonsillectomy | [#90](https://github.com/SAFEHR-data/IMPACTfunctions/issues/90) |

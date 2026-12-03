@@ -1,0 +1,184 @@
+---
+title: "Get started"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Get started}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup, message = FALSE}
+library(IMPACTfunctions)
+library(arrow)
+library(dplyr)
+```
+
+IMPACTfunctions builds study datasets from the IMPACT peri-operative dataset.
+A typical analysis has three stages:
+
+1. **Cohort**: filter every procedure in the extract down to your study population.
+2. **Filter**: pull out the rows you need for that population, such as morphine
+   given in the six hours after surgery or pain scores on day one.
+3. **Calculate**: turn those rows into one value per patient (given or not, total
+   dose, median score) and join it back onto the cohort.
+
+This page covers installing the package, loading data and how the function
+families fit together. To see every stage at once, read the
+[worked example](worked_example.html), which builds a tonsillectomy study
+dataset from start to finish.
+
+# Installation
+
+```{r, eval = FALSE}
+pak::pkg_install("SAFEHR-data/IMPACTfunctions", upgrade = TRUE)
+```
+
+> 🔒 **On UCLH RStudio Server?** The network proxy can block the download. See
+> [Installing the package on RStudio Server](FAQ.html#installing-the-package-on-rstudio-server-uclh-network)
+> in the FAQ.
+
+# Loading data
+
+## A real IMPACT extract
+
+`load_dataset()` opens each parquet file in an extract and returns them together
+as an `impact_dataset`. Assign the result, as you would with `read_csv()`:
+
+```{r, eval = FALSE}
+impact <- load_dataset(folder_path = "~/data/IMPACT/20261112",
+                       prefix = "Periop_",
+                       suffix = ".parquet",
+                       dictionary_check = TRUE)
+
+impact$Procedures
+```
+
+By default the tables are **also** attached to your session by name, so you can
+use `Procedures`, `HospitalMar`, `Measurements` and the rest directly. Most
+functions use these names as their defaults. Pass `attach = FALSE` to keep
+everything inside the returned object, and call `attach_dataset()` later if you
+change your mind.
+
+`dictionary_check = TRUE` compares the table names against the agreed IMPACT
+dictionary. If it fails, see the [FAQ](FAQ.html).
+
+## Synthetic data
+
+The package ships with a small synthetic dataset, so you can build and test a
+workflow before you have data access. All the examples in these articles use it.
+
+```{r, message = FALSE}
+synth_data <- load_synthetic_dataset()
+attach_dataset(synth_data)
+
+synth_data
+```
+
+The synthetic data is a **minimum viable** dataset. It contains `Procedures`,
+`Demographics`, `HospitalMar` and `Measurements`, with values drawn from uniform
+distributions: enough to exercise the functions, not to reproduce real
+results. Some tables in a real extract (such as `Phases` and the PCA
+flowsheets) are not yet simulated, so those examples are shown without output.
+
+The first call to `load_synthetic_dataset()` builds the data with
+`generate_synthetic_dataset()` and caches it. The cache is rebuilt automatically
+after a package update. Run `generate_synthetic_dataset(clear_cache = TRUE)` to
+rebuild it yourself. `is_impact_dataset()` tells you whether an object is a
+loaded dataset, real or synthetic:
+
+```{r}
+is_impact_dataset(synth_data)
+```
+
+## Tables are lazy
+
+Each table is an Arrow query, not a data frame in memory. Filtering, joining and
+summarising build up a query, and nothing is read until you call `collect()`
+(or `pull()`, `nrow()`, `compute()`).
+
+```{r}
+Procedures %>%
+  filter(!is.na(discharge_date)) %>%
+  select(mrn, admission_csn, operation_date) %>%
+  head(3) %>%
+  collect()
+```
+
+Two habits follow from this:
+
+- **Filter early.** Narrow to your cohort before joining large tables such as the
+  MAR, so less data is read.
+- **Collect once.** Each `collect()` re-runs the whole query from disk. If you
+  reuse a result, `collect()` (or `compute()`) it once and keep it.
+
+# Function families
+
+Function names start with a prefix that says which stage they belong to.
+
+| Prefix | Stage | What it does | Functions | Article | Synthetic data | Tests |
+|---|---|---|---|---|---|---|
+| `load_` | Setup | Open an extract or the synthetic dataset | `load_dataset()`, `load_synthetic_dataset()`, `attach_dataset()` | This page | ✔️ | – |
+| `cohort_` | Cohort | Apply a group of eligibility criteria, like one box of a CONSORT diagram | `cohort_complete_admissions()`, `cohort_procedure_codes()` | [Selecting cohorts](selecting_cohorts.html) | ✔️ | ✔️ |
+| `cohort_enforce_` | Cohort | Apply a single criterion, like one bullet point in that box | `cohort_enforce_discharged()`, `cohort_enforce_opt_out()` and others | [Selecting cohorts](selecting_cohorts.html) | ✔️ | ✔️ |
+| `search_` | Filter | Find the exact names used in the data before filtering on them | `search_drug_names()`, `search_flowsheet_name()` | [Medications](medications.html), [Flowsheets](flowsheets.html) | ✔️ | ✔️ |
+| `preproccess_` | Filter | Clean the MAR: dictionaries, dose units, opioid equivalence | `preproccess_MAR()` | [Medications](medications.html) | ✔️ | ✔️ |
+| `filter_` | Filter | Subset medications or flowsheets for a cohort and time window | `filter_medication()`, `filter_flowsheet_data()` | [Medications](medications.html), [Flowsheets](flowsheets.html) | ✔️ | ✔️ |
+| `calculate_` | Calculate | Turn the filtered rows into one value per patient | `calculate_medication_feature()`, `calculate_flowsheet_feature()`, `calculate_procedure_times()` | [Medications](medications.html), [Flowsheets](flowsheets.html), [Procedure times](procedure_times.html) | ✔️ (except procedure times) | ✔️ (except procedure times) |
+| PCA | Filter | Reconstruct patient-controlled analgesia use from flowsheets | `fetch_pca_data()`, `proccess_pca_data()`, `pca_diagnostics()` | [PCA data](PCA_data.html) | ❌ | ❌ |
+
+Helpers outside the three stages: `recode_ethnicity()` groups ethnicity
+categories, and `eligibility_criteria_add()` / `eligibility_criteria_check()`
+maintain the eligibility table the cohort functions write to.
+
+## Tracking eligibility criteria
+
+Every `cohort_` and `cohort_enforce_` function records what it removed in a
+table called `eligibility_criteria`, which you can use to draw a CONSORT diagram.
+
+```{r, include = FALSE}
+if (exists("eligibility_criteria")) rm(eligibility_criteria)
+```
+
+```{r}
+cohort <- cohort_complete_admissions(Procedures)
+
+eligibility_criteria
+```
+
+Pass `add_to_eligability_criteria = FALSE` to a function to leave it out of the
+table.
+
+## In the dataset, not yet in the package
+
+The IMPACT dataset holds more than the package currently has functions for.
+You can still query these tables directly with dplyr:
+
+- Blood transfusion administrations
+- Dispensed medications, to establish discharge medications
+- Medication prescriptions, to understand the intent behind administrations
+- Imaging: scan type, date, report and radiologist
+- Blood results, including pre-assessment bloods
+- Lines, drains and airways, with insertion and removal times and volumes
+- Observations, which are similar to measurements but record what was observed
+- Anaesthetic and operating room time points
+- Operation notes as free text
+- Staff involved in each case
+- Patient movements through the hospital, with the bed space at each time point
+
+# Where next
+
+- [Worked example](worked_example.html): a complete study dataset, from cohort to
+  outcomes.
+- [Selecting cohorts](selecting_cohorts.html): building a study population.
+- [Medications](medications.html): medication administrations from the MAR.
+- [Flowsheets](flowsheets.html): pain scores, observations and other measurements.
+- [Procedure times](procedure_times.html): reconciling theatre time stamps into start and end times.
+- [PCA data](PCA_data.html): patient-controlled analgesia.
+- [FAQ](FAQ.html): common errors and installation help.
