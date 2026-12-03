@@ -1,0 +1,385 @@
+---
+title: "Medications"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Medications}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup, message = FALSE}
+library(IMPACTfunctions)
+library(arrow)
+library(dplyr)
+```
+
+```{r, include = FALSE}
+synth_data <- load_synthetic_dataset()
+attach_dataset(synth_data)
+rm(synth_data)
+```
+
+Medication administrations are recorded on the MAR (medication administration
+record), in the `HospitalMar` table. This article shows how to turn the MAR into
+features for a cohort, such as "given paracetamol before surgery" or "total
+morphine in the first six hours after surgery".
+
+We use a tonsillectomy cohort throughout. See [Selecting cohorts](selecting_cohorts.html)
+for how it is built.
+
+```{r}
+cohort <- cohort_complete_admissions(Procedures, add_to_eligability_criteria = FALSE) %>%
+  cohort_procedure_codes(cohort_name = "Tonsillectomy",
+                         include_OPCS = c("F34", "F35"),
+                         add_to_eligability_criteria = FALSE,
+                         verbose = FALSE) %>%
+  collect()
+
+nrow(cohort)
+```
+
+> **About the synthetic data.** Its MAR records half of all doses in `"mg/ml"`,
+> which is a concentration rather than a dose unit, so the examples below print a
+> warning that `"mg/ml"` is not in the dose unit dictionary. Medications, routes
+> and doses are also mixed at random, so some examples turn off the safety checks
+> that would (rightly) stop on real data. Each one says when it does.
+
+# The workflow
+
+The MAR is one of the largest tables in IMPACT, so features are built in steps,
+each narrowing the data before the next:
+
+1. **Search:** find the exact names the MAR uses for your medication with
+   `search_drug_names()`.
+2. **Filter:** keep only those medications, for patients in your cohort, in the
+   time window you care about, with `filter_medication()`. This also cleans the
+   MAR with `preproccess_MAR()`.
+3. **Calculate:** turn the filtered rows into one value per patient with
+   `calculate_medication_feature()`, and join it onto the cohort.
+
+# 1. Finding the medication names
+
+The same drug can appear under many names. `search_drug_names()` searches three
+name columns at once and counts the rows for each combination.
+
+```{r}
+search_drug_names(HospitalMar, "morphine sulphate")
+```
+
+No rows: the MAR spells it "sulfate". A looser search shows every name
+containing the string:
+
+```{r}
+search_drug_names(HospitalMar, "morphine")
+```
+
+| Column | What it holds | Example |
+|---|---|---|
+| `medication_name` | The product as ordered, often with strength and form | "MORPHINE 10 MG/ML INJ" |
+| `generic_name` | The generic name with formulation | "morphine sulfate" |
+| `simple_generic_name` | The plain drug name, grouped across products | "morphine sulfate" |
+
+`simple_generic_name` is usually the best column to filter on, because it groups
+every product of the same drug. The row counts help you spot formulations that
+matter (common) and ones you may want to leave out (rare). The synthetic data has
+far less variation than real data, so these results look tidier than you'll see
+in practice.
+
+Once you're happy, a **strict search** shows exactly what `filter_medication()`
+will match: exact strings in one named column.
+
+```{r}
+search_drug_names(HospitalMar,
+                  "morphine sulfate",
+                  search_column = "simple_generic_name",
+                  strict_search = TRUE,
+                  verbose = FALSE) %>%
+  summarise(products = n(), rows = sum(rows))
+```
+
+`search_column` must be one of the three columns above, and strict search needs
+exactly one of them.
+
+# 2. Filtering the MAR
+
+## Cleaning: `preproccess_MAR()`
+
+The MAR is a raw extract. `preproccess_MAR()` joins the shared dictionaries onto
+it and calculates opioid equivalence. `filter_medication()` runs it for you, so
+you only need to call it yourself to look at the result or to use your own
+dictionaries.
+
+```{r}
+cleaned <- preproccess_MAR(HospitalMar)
+
+cleaned %>%
+  filter(simple_generic_name == "fentanyl") %>%
+  select(simple_generic_name, dose, dose_units, route, route_simple,
+         dose_mg, equivelence, ome) %>%
+  head(3) %>%
+  collect()
+```
+
+It adds:
+
+| Column | Meaning | From |
+|---|---|---|
+| `route`, `route_simple` | The route, grouped (for example all intravenous routes become "Parenteral") | `dictionary_medication_route` |
+| `opioid_name`, `equivelence` | For opioids, the morphine-equivalence factor | `dictionary_opioid`, `dictionary_equivelence` |
+| `dose_mg` | The dose converted to milligrams | `dictionary_dose_units` |
+| `ome` | Oral morphine equivalent: `dose_mg × equivelence` | Calculated |
+
+Some things to know:
+
+- **Units that can't be converted stay `NA`.** Tablets, vials, insulin "Units",
+  rates such as "mg/hr" and any dose in mL have no fixed mass, so their
+  `dose_mg` and `ome` are `NA`. A unit missing from the dictionary entirely is
+  also `NA`, with a warning listing it so it can be added.
+- **OME changed in 0.2.0.** Earlier versions divided by the equivalence factor
+  instead of multiplying by it. Results from before 0.2.0 are not comparable.
+- **Only given doses are kept.** `administered_only = TRUE` (the default) keeps
+  rows whose action is "Given" or "Dose Documentation" (used for TIVA totals),
+  dropping missed, held and cancelled doses.
+- **Custom dictionaries** can be passed to `route_dict`, `opioid_dict`,
+  `equivelence_dict` and `dose_units_dict`, as long as they keep the same column
+  names. Then call `filter_medication(..., apply_preproccess_MAR = FALSE)`.
+
+## Choosing patients, medications and a time window: `filter_medication()`
+
+`filter_medication()` keeps rows for patients in `dataset` (matched on `mrn`)
+and medications in `medication`, then applies the time window.
+
+```{r, message = FALSE}
+morphine <- filter_medication(dataset = cohort,
+                              MAR = HospitalMar,
+                              medication = "morphine sulfate",
+                              search_column = "simple_generic_name",
+                              verbose = FALSE)
+
+morphine %>%
+  select(mrn, admission_csn, simple_generic_name, dose, dose_units, administration_date_time) %>%
+  head(3) %>%
+  collect()
+```
+
+From here on, the examples hide the repeated `"mg/ml"` warning.
+
+Before filtering, it repeats the soft and strict searches from step 1 and stops
+with a helpful error if the name isn't found, so typos fail loudly instead of
+silently returning nothing.
+
+**Several medications** can be given as a vector, and rows matching any of them
+are kept. **All medications** in the time window are returned with
+`medication = NULL`, which is what you want for opioid totals (see
+[OME needs every opioid](#ome-needs-every-opioid)).
+
+### Time windows
+
+| `timeframe` | Keeps doses given between |
+|---|---|
+| `"whole_mar"` (default) | Any time in the admission |
+| `"pre_op"` | Admission and the operation |
+| `"post_op"` | The operation and discharge |
+| `"custom"` | `t0` and `t1`, or `t0` and `t0 + t_int` |
+
+`t0` and `t1` are the names of date-time columns in `dataset`. `t_int` is a
+duration from the lubridate package, such as `lubridate::hours(6)`.
+
+```{r, message = FALSE}
+# Paracetamol before surgery
+pre_op_paracetamol <- filter_medication(cohort,
+                                        medication = "paracetamol",
+                                        timeframe = "pre_op",
+                                        verbose = FALSE)
+
+# Every medication in the six hours after surgery
+recovery_meds <- filter_medication(cohort,
+                                   medication = NULL,
+                                   timeframe = "custom",
+                                   t0 = "operation_date",
+                                   t_int = lubridate::hours(6),
+                                   verbose = FALSE)
+
+# Morphine from surgery until discharge, using two columns
+post_op_morphine <- filter_medication(cohort,
+                                      medication = "morphine sulfate",
+                                      timeframe = "custom",
+                                      t0 = "operation_date",
+                                      t1 = "discharge_date",
+                                      verbose = FALSE)
+```
+
+### Routes
+
+`filter_route` keeps only the routes you list, matched in `route_column`
+(`"route"` or `"route_simple"`):
+
+```{r, message = FALSE}
+iv_paracetamol <- filter_medication(cohort,
+                                    medication = "paracetamol",
+                                    filter_route = "Intravenous",
+                                    route_column = "route",
+                                    verbose = FALSE)
+```
+
+### Where the dose was given: `mar_source`
+
+Medications can be recorded in three places:
+
+| `mar_source` | Recorded by |
+|---|---|
+| `"Hospital Encounter"` | Ward staff, on the main MAR |
+| `"Anaesthesia"` | The anaesthetist, on the anaesthetic chart |
+| `"Operation"` | The scrub team (for example local anaesthetic given by the surgeon) |
+
+The default, `mar_source = NA`, searches all three. Set it to look at one place,
+or a vector such as `c("Anaesthesia", "Operation")` for everything given in
+theatre. See [Intra-operative medications](#intra-operative-medications).
+
+# 3. Calculating features
+
+`calculate_medication_feature()` turns the filtered rows into one value per
+admission.
+
+```{r}
+cohort <- calculate_medication_feature(dataset = cohort,
+                                       MAR = pre_op_paracetamol,
+                                       format = "joined",
+                                       feature = "binary",
+                                       feature_name = "pre_op_paracetamol",
+                                       override_route_check = TRUE,
+                                       verbose = FALSE)
+
+count(cohort, pre_op_paracetamol)
+```
+
+| `feature` | Returns |
+|---|---|
+| `"binary"` | `TRUE` if the patient had at least one dose |
+| `"count"` | The number of doses |
+| `"sum_dose"` | The total dose, in mg when `dose_mg` is available |
+| `"sum_ome"` | The total oral morphine equivalent |
+
+`format = "joined"` adds the feature as a new column on `dataset`, so you can
+build up a study dataset one feature at a time. `format = "table"` returns just
+the link column and the feature:
+
+```{r}
+calculate_medication_feature(cohort,
+                             MAR = post_op_morphine,
+                             format = "table",
+                             feature = "count",
+                             feature_name = "post_op_morphine_doses",
+                             override_route_check = TRUE,
+                             verbose = FALSE) %>%
+  head(3)
+```
+
+## Safety checks
+
+Before summing, the function checks that the doses can be added up:
+
+- **Units.** If `dose_mg` exists (the default), it is used. Otherwise one unit
+  is fine (with a warning if it isn't mg), and mixed units stop with an error.
+- **Routes.** Mixed routes stop with an error, because a total of oral and
+  intravenous doses usually isn't meaningful.
+- **Missing values.** Rows with an `NA` `dose_mg` make that patient's
+  `sum_dose` `NA` rather than silently too low, and a warning lists the units
+  responsible.
+- **Results.** A warning says if no patient has a positive or summed result.
+  (In this version it can also appear when some patients do; see
+  [#95](https://github.com/SAFEHR-data/IMPACTfunctions/issues/95).)
+- **Admissions with no MAR rows.** A warning says how many cohort admissions had
+  no matching MAR rows. These get `FALSE` or `NA`, which may be a real absence or
+  a mismatched link column.
+
+`override_dose_check = TRUE` and `override_route_check = TRUE` turn the first two
+off. The examples here override the route check because the synthetic routes are
+random. **On real data, leave them off** unless you have checked that pooling
+makes sense, such as total paracetamol regardless of route.
+
+## OME needs every opioid
+
+To get a patient's total opioid use, filter **all** medications and let
+`sum_ome` add up the opioids. Non-opioids have no `ome` and are ignored.
+
+```{r}
+cohort <- calculate_medication_feature(cohort,
+                                       MAR = recovery_meds,
+                                       format = "joined",
+                                       feature = "sum_ome",
+                                       feature_name = "recovery_ome",
+                                       override_route_check = TRUE,
+                                       verbose = FALSE)
+
+summary(cohort$recovery_ome)
+```
+
+A patient with medications in the window but no opioids gets `0`. A patient with
+no medications at all gets `NA`.
+
+If you filter a single opioid and ask for `sum_ome`, the function warns that the
+total will miss every other opioid.
+
+## Choosing the link column
+
+Features are matched back to the cohort on `link_column`: `"admission_csn"`
+(default), `"anaesthesia_csn"` or `"operation_csn"`. It must be unique in
+`dataset`, so a cohort with two procedures in one admission needs either
+`anaesthesia_csn` or `cohort_complete_admissions(enforce_single_procedure = TRUE)`.
+
+# Intra-operative medications
+
+> This section is shown without output: the synthetic MAR doesn't yet record where
+> each dose was given, so `mar_source` can't be used with it
+> ([#91](https://github.com/SAFEHR-data/IMPACTfunctions/issues/91)).
+
+Drugs given in theatre are on the anaesthetic and operation MARs. Filter them
+once for every drug you need, then calculate each feature from that subset. One
+pass over the MAR is much faster than one per drug.
+
+```{r, eval = FALSE}
+theatre_meds <- filter_medication(cohort,
+                                  mar_source = c("Anaesthesia", "Operation"),
+                                  medication = c("paracetamol", "diclofenac sodium",
+                                                 "dexamethasone", "morphine sulfate",
+                                                 "fentanyl"),
+                                  search_column = "simple_generic_name") %>%
+  compute()
+
+for (drug in c("paracetamol", "diclofenac sodium", "dexamethasone")) {
+  cohort <- calculate_medication_feature(
+    cohort,
+    MAR = theatre_meds %>% filter(simple_generic_name == drug),
+    format = "joined",
+    feature = "binary",
+    feature_name = paste0("intra_op_", gsub(" ", "_", drug)),
+    link_column = "anaesthesia_csn"
+  )
+}
+
+cohort <- calculate_medication_feature(
+  cohort,
+  MAR = theatre_meds %>% filter(simple_generic_name == "fentanyl"),
+  format = "joined",
+  feature = "sum_dose",
+  feature_name = "intra_op_fentanyl_mg",
+  link_column = "anaesthesia_csn"
+)
+```
+
+`compute()` runs the filter once and keeps the result in memory, so each
+`calculate_medication_feature()` call reuses it instead of re-reading the MAR.
+
+# Next steps
+
+- [Flowsheets](flowsheets.html): pain scores, observations and other measurements.
+- [Patient-controlled analgesia](PCA_data.html): PCA use, which is recorded on
+  flowsheets rather than the MAR.
