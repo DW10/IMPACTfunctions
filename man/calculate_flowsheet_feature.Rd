@@ -39,7 +39,7 @@ Either a table of the feature of interest or the dataset left joined with the fe
 }
 \description{
 For more details see the help vignette:
-\code{vignette("extracting_features", package = "IMPACTfunctions")}
+\code{vignette("flowsheets", package = "IMPACTfunctions")}
 }
 \examples{
 \dontshow{

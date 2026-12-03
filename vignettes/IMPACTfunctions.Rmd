@@ -115,10 +115,10 @@ Function names start with a prefix that says which stage they belong to.
 | `load_` | Setup | Open an extract or the synthetic dataset | `load_dataset()`, `load_synthetic_dataset()`, `attach_dataset()` | This page | ✔️ | – |
 | `cohort_` | Cohort | Apply a group of eligibility criteria, like one box of a CONSORT diagram | `cohort_complete_admissions()`, `cohort_procedure_codes()` | [Selecting cohorts](selecting_cohorts.html) | ✔️ | ✔️ |
 | `cohort_enforce_` | Cohort | Apply a single criterion, like one bullet point in that box | `cohort_enforce_discharged()`, `cohort_enforce_opt_out()` and others | [Selecting cohorts](selecting_cohorts.html) | ✔️ | ✔️ |
-| `search_` | Filter | Find the exact names used in the data before filtering on them | `search_drug_names()`, `search_flowsheet_name()` | [Extracting features](extracting_features.html) | ✔️ | ✔️ |
-| `preproccess_` | Filter | Clean the MAR: dictionaries, dose units, opioid equivalence | `preproccess_MAR()` | [Extracting features](extracting_features.html) | ✔️ | ✔️ |
-| `filter_` | Filter | Subset medications or flowsheets for a cohort and time window | `filter_medication()`, `filter_flowsheet_data()` | [Extracting features](extracting_features.html) | ✔️ | ✔️ |
-| `calculate_` | Calculate | Turn the filtered rows into one value per patient | `calculate_medication_feature()`, `calculate_flowsheet_feature()`, `calculate_procedure_times()` | [Extracting features](extracting_features.html) | ✔️ (except procedure times) | ✔️ (except procedure times) |
+| `search_` | Filter | Find the exact names used in the data before filtering on them | `search_drug_names()`, `search_flowsheet_name()` | [Medications](medications.html), [Flowsheets](flowsheets.html) | ✔️ | ✔️ |
+| `preproccess_` | Filter | Clean the MAR: dictionaries, dose units, opioid equivalence | `preproccess_MAR()` | [Medications](medications.html) | ✔️ | ✔️ |
+| `filter_` | Filter | Subset medications or flowsheets for a cohort and time window | `filter_medication()`, `filter_flowsheet_data()` | [Medications](medications.html), [Flowsheets](flowsheets.html) | ✔️ | ✔️ |
+| `calculate_` | Calculate | Turn the filtered rows into one value per patient | `calculate_medication_feature()`, `calculate_flowsheet_feature()`, `calculate_procedure_times()` | [Medications](medications.html), [Flowsheets](flowsheets.html) | ✔️ (except procedure times) | ✔️ (except procedure times) |
 | PCA | Filter | Reconstruct patient-controlled analgesia use from flowsheets | `fetch_pca_data()`, `proccess_pca_data()`, `pca_diagnostics()` | [PCA data](PCA_data.html) | ❌ | ❌ |
 
 Helpers outside the three stages: `recode_ethnicity()` groups ethnicity
@@ -163,6 +163,7 @@ You can still query these tables directly with dplyr:
 # Where next
 
 - [Selecting cohorts](selecting_cohorts.html): building a study population.
-- [Extracting features](extracting_features.html): medications and flowsheets.
+- [Medications](medications.html): medication administrations from the MAR.
+- [Flowsheets](flowsheets.html): pain scores, observations and other measurements.
 - [PCA data](PCA_data.html): patient-controlled analgesia.
 - [FAQ](FAQ.html): common errors and installation help.

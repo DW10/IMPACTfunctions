@@ -37,6 +37,10 @@
   criteria and `diagnostics = TRUE`, OPCS code rules, combining and flagging
   cohorts, and reporting with `eligibility_criteria`. It no longer mentions
   functions that don't exist (#79).
+* "Extracting features" is split into new "Medications" and "Flowsheets"
+  articles that cover every argument of the search, filter and calculate
+  functions, including `mar_source`, routes, the safety checks, OME and the
+  multiple-flowsheet check. Old links redirect to Medications (#79).
 * New `CONTRIBUTING.md` with the branch workflow, how to run and add tests, and
   how to update the dictionaries. These developer notes moved out of the FAQ.
 
