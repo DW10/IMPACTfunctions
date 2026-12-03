@@ -21,6 +21,17 @@
   * the multiple-flowsheet check now fires: mixing flowsheet IDs aborts unless
     `override_flowsheet_check = TRUE`. Previously it never triggered.
 
+## Documentation
+
+* The intro vignette is now the "Get started" page (`vignette("IMPACTfunctions")`),
+  with an overview of every function family and the article that covers it (#79).
+* The README is shorter and links to the website. The function coverage table
+  moved to Get started.
+* The pkgdown reference index is grouped by function family, and articles have
+  readable titles.
+* New `CONTRIBUTING.md` with the branch workflow, how to run and add tests, and
+  how to update the dictionaries. These developer notes moved out of the FAQ.
+
 ## Medication data
 
 * `search_drug_names()` errors on an invalid `search_column` and requires a

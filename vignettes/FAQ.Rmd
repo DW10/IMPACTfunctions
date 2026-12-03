@@ -1,8 +1,8 @@
 ---
-title: "FAQ"
+title: "FAQ and troubleshooting"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{FAQ}
+  %\VignetteIndexEntry{FAQ and troubleshooting}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -39,15 +39,7 @@ To resolve the error you should follow the following steps:
 4. When the dictionary is updated, install the latest version of the package and then rerun the function.
 
 
-> Developer notes
->
-> When a github issue request comes, ensure the following:
-> 1. Update the names in the google sheet to match the latest copy
-> 2. Ensure any function use the updated table name. Use github search to help find the correct files. 
-> 3. Run `load_all()` then `generate_synthetic_dataset(clear_cache = TRUE)` to regenerate the synthetic dataset. 
-> 4. Open `data-raw/IMPACT_dicts.R` and run the script (including logging into google) to refresh the data files.
-> 5. Run `check()` to ensure vignetts still build then `use_version()` and open PR against the issue. 
-> 6. Inform users they will need to update the package with the new dictonaries. 
+> Maintainers: the steps for updating the dictionary are in [CONTRIBUTING.md](https://github.com/SAFEHR-data/IMPACTfunctions/blob/main/.github/CONTRIBUTING.md#updating-the-dictionaries).
 
 ## ERROR MESSAGE: object 'dictionary_IMPACT_schema' not found
 
@@ -75,43 +67,6 @@ remotes::install_github("SAFEHR-data/IMPACTfunctions", force=TRUE,
 
 3. Await for the issue to be fixed and then install the latest package version.
 
-## Developer: Running and adding tests
+## Running tests and contributing
 
-The package uses [`testthat`](https://testthat.r-lib.org/) (3rd edition). Tests live in `tests/testthat/`, generally one file per `R/` source file (e.g. `R/cohort_enforce.R` -> `tests/testthat/test-cohort_enforce.R`).
-
-### Running tests
-
-Run the whole suite from the package root:
-
-```{r, eval=FALSE}
-devtools::test()
-```
-
-Run a single test file while you're working on it:
-
-```{r, eval=FALSE}
-devtools::load_all()
-testthat::test_file("tests/testthat/test-cohort_enforce.R")
-```
-
-`R CMD check` (so also `devtools::check()` and the `R-CMD-check.yaml` GitHub Action) runs the whole suite automatically via `tests/testthat.R` - no separate CI step is needed.
-
-### Adding a new test file
-
-1. Create `tests/testthat/test-<name of the R file you're testing>.R`, e.g. a new `R/foo.R` gets `tests/testthat/test-foo.R`.
-2. Use the shared fixtures from `tests/testthat/helper-synthetic.R` (`test_procedures`, `test_demographics`, `test_hospitalmar`, `test_measurements`) rather than calling `load_synthetic_dataset()` yourself - they're loaded once per test session and reused across all test files.
-3. Prefer **oracle-style assertions** over hardcoded numbers: compute what you expect independently (e.g. with a plain `dplyr::filter()` on the collected fixture) and check the function's output against that, rather than asserting a fixed row count or value. The synthetic dataset generator is seeded and stamped with the package version (see `generate_synthetic_dataset()`), so it's stable for a given version - but not guaranteed to stay byte-identical once the generator or dataset is updated in a future version. A hardcoded expected count would silently rot when that happens; an oracle-style assertion keeps working.
-4. If your test calls a `cohort_enforce_*()`-style function with `add_to_eligability_criteria = TRUE`, call `local_reset_eligibility_criteria()` (from `helper-synthetic.R`) at the top of the `test_that()` block first. This clears the package's global `eligibility_criteria` tracker before the test and again afterwards, so tests don't leak state into each other or trigger its "applied the same criteria twice" warning.
-5. Run `devtools::test()` before opening a PR.
-
-### Testing against a real dataset locally
-
-Tests that need a real (non-synthetic) IMPACT extract go in a `tests/testthat/test-local-*.R` file, gated by `skip_if_no_local_data()` (see `tests/testthat/helper-local-data.R`). These never run in CI and are skipped for anyone who hasn't opted in. To run them yourself, set (e.g. in a project-level `.Renviron`, which is gitignored):
-
-```
-IMPACTFUNCTIONS_LOCAL_DATA_PATH=/path/to/a/real/IMPACT/extract
-```
-
-Never commit real patient data, or a path that reveals where it lives, to the repository.
-
-
+See [CONTRIBUTING.md](https://github.com/SAFEHR-data/IMPACTfunctions/blob/main/.github/CONTRIBUTING.md) for how to run and add tests, the branch workflow and how to update the dictionaries.
