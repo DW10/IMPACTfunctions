@@ -12,8 +12,12 @@ navbar:
       href: articles/FAQ.html#installing-the-package-on-rstudio-server-uclh-network
 
 articles:
-- title: Building a study dataset
+- title: Worked example
   navbar: ~
+  contents:
+  - worked_example
+- title: Building a study dataset
+  navbar: Building a study dataset
   contents:
   - selecting_cohorts
   - medications

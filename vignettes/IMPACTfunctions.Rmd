@@ -30,7 +30,9 @@ A typical analysis has three stages:
    dose, median score) and join it back onto the cohort.
 
 This page covers installing the package, loading data and how the function
-families fit together.
+families fit together. To see every stage at once, read the
+[worked example](worked_example.html), which builds a tonsillectomy study
+dataset from start to finish.
 
 # Installation
 
@@ -162,6 +164,8 @@ You can still query these tables directly with dplyr:
 
 # Where next
 
+- [Worked example](worked_example.html): a complete study dataset, from cohort to
+  outcomes.
 - [Selecting cohorts](selecting_cohorts.html): building a study population.
 - [Medications](medications.html): medication administrations from the MAR.
 - [Flowsheets](flowsheets.html): pain scores, observations and other measurements.

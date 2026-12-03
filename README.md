@@ -65,6 +65,9 @@ cohort <- calculate_medication_feature(cohort, MAR = morphine,
 - [Get
   started](https://impactfunctions.dylanwhitaker.co.uk/articles/IMPACTfunctions.html):
   loading data, the function families and what each covers.
+- [Worked
+  example](https://impactfunctions.dylanwhitaker.co.uk/articles/worked_example.html):
+  a tonsillectomy study dataset built from start to finish.
 - [Articles](https://impactfunctions.dylanwhitaker.co.uk/articles/):
   cohorts, medications, flowsheets and PCA.
 - [Reference](https://impactfunctions.dylanwhitaker.co.uk/reference/):
