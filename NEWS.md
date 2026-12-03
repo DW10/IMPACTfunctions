@@ -20,6 +20,10 @@
     `"median_values"`.
   * the multiple-flowsheet check now fires: mixing flowsheet IDs aborts unless
     `override_flowsheet_check = TRUE`. Previously it never triggered.
+  * warns, rather than aborting with an empty "Multiple flowsheet IDs" error,
+    when the filtered flowsheet has no rows.
+* `filter_flowsheet_data()` works when `timeframe` is not supplied. Its
+  documented default previously failed with "object 'timeframe_df' not found".
 
 ## Medication data
 

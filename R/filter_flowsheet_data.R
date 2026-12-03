@@ -81,6 +81,7 @@ filter_flowsheet_data <- function(
   if (missing(timeframe)) {
     if (verbose) cli::cli_alert_success("No timeframe provided, searching whole flowsheet per encounter.")
     timeframe <- "whole_flowsheet"
+    timeframe_df <- NA
   } else if (timeframe == "whole_flowsheet") {
     if (verbose) cli::cli_alert_success("{.arg timeframe} set to {.val {timeframe}}, searching whole flowsheet per encounter.")
     timeframe_df <- NA
