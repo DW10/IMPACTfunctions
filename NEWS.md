@@ -1,3 +1,35 @@
+# IMPACTfunctions 0.2.0.9000
+
+## Breaking changes
+
+* `search_flowsheet_name()` now takes `string` before `flowsheet`. Positional
+  calls written for 0.2.0 need updating.
+* `calculate_flowsheet_feature(feature = "list_values")` now returns a single
+  `"|"`-separated string per link column instead of a list-column.
+
+## Flowsheet data
+
+* `search_flowsheet_name()` follows the `search_drug_names()` pattern:
+  `search_column` defaults to both `flowsheet_question_name` and
+  `flowsheet_row_epic_id`, soft search matches either, and strict search on
+  `flowsheet_row_epic_id` works (it previously errored, which also broke
+  `filter_flowsheet_data(check_search = TRUE)` with that column).
+* `calculate_flowsheet_feature()`:
+  * gains `feature = "median_values"`.
+  * coerces `value` to numeric for `"sum_values"`, `"mean_values"` and
+    `"median_values"`.
+  * the multiple-flowsheet check now fires: mixing flowsheet IDs aborts unless
+    `override_flowsheet_check = TRUE`. Previously it never triggered.
+  * warns, rather than aborting with an empty "Multiple flowsheet IDs" error,
+    when the filtered flowsheet has no rows.
+* `filter_flowsheet_data()` works when `timeframe` is not supplied. Its
+  documented default previously failed with "object 'timeframe_df' not found".
+
+## Medication data
+
+* `search_drug_names()` errors on an invalid `search_column` and requires a
+  single column for strict search.
+
 # IMPACTfunctions 0.2.0
 
 First tagged release. CI runs again, there is a test suite, and the

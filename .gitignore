@@ -7,6 +7,7 @@ inst/doc
 /doc/
 /Meta/
 docs
+/dev
 
 # Local Netlify folder
 .netlify
