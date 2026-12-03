@@ -78,7 +78,9 @@ calculate_flowsheet_feature <- function(dataset,
 
     flowsheets_present <- unique(flowsheet %>% pull(flowsheet_row_epic_id))
 
-    if (length(flowsheets_present) == 1) {
+    if (length(flowsheets_present) == 0) {
+      cli::cli_alert_warning("{.arg flowsheet} has no rows, so no admission will have a value. Check the search and {.arg timeframe} used in {.fn filter_flowsheet_data}.")
+    } else if (length(flowsheets_present) == 1) {
       if (verbose) cli::cli_alert_success("Single flowsheet extracted. EPIC ID: {.val {flowsheets_present}}.")
     } else if (override_flowsheet_check) {
       if (verbose) cli::cli_alert_warning("Flowsheet check overridden. Proceeding with {length(flowsheets_present)} EPIC IDs: {.val {flowsheets_present}}.")
