@@ -41,6 +41,10 @@
   articles that cover every argument of the search, filter and calculate
   functions, including `mar_source`, routes, the safety checks, OME and the
   multiple-flowsheet check. Old links redirect to Medications (#79).
+* New "Worked example" article builds a tonsillectomy analgesia study dataset
+  from start to finish: cohorts, patient characteristics, analgesia before and
+  during surgery, recovery opioids, pain scores and procedure duration, with a
+  table of the study's steps the package doesn't yet cover (#79).
 * New `CONTRIBUTING.md` with the branch workflow, how to run and add tests, and
   how to update the dictionaries. These developer notes moved out of the FAQ.
 
