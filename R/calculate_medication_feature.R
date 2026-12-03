@@ -3,7 +3,7 @@
 #' Calculate features across medications
 #'
 #' For more details see the help vignette:
-#' \code{vignette("extracting_features", package = "IMPACTfunctions")}
+#' \code{vignette("medications", package = "IMPACTfunctions")}
 #'
 #' @param dataset The dataset of patients of intrest to return the feature against.
 #' @param MAR The subsetted MAR from the output of the `extract_medication()` function.
