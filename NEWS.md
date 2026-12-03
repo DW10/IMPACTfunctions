@@ -45,6 +45,12 @@
   from start to finish: cohorts, patient characteristics, analgesia before and
   during surgery, recovery opioids, pain scores and procedure duration, with a
   table of the study's steps the package doesn't yet cover (#79).
+* New "Procedure times" article explains how `calculate_procedure_times()`
+  picks start and end times, with a worked example and how to choose the width
+  limits. The "PCA data" article is rewritten for `fetch_pca_data()`,
+  `proccess_pca_data()`, `pca_diagnostics()` and `filter_medication(mar_source =
+  "PCA")`. Both are shown without output until the synthetic data has `Phases`
+  and PCA flowsheets (#91). This completes the vignette overhaul (#79).
 * New `CONTRIBUTING.md` with the branch workflow, how to run and add tests, and
   how to update the dictionaries. These developer notes moved out of the FAQ.
 
