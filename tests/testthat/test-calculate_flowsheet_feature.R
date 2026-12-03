@@ -107,3 +107,15 @@ test_that("calculate_flowsheet_feature() aborts on multiple flowsheets unless ov
     calculate_flowsheet_feature(test_dataset, flowsheet = multi, format = "table", feature = "count_of_values", feature_name = "x", override_flowsheet_check = TRUE, verbose = FALSE)
   )
 })
+
+test_that("calculate_flowsheet_feature() warns rather than aborting when the flowsheet has no rows", {
+  empty <- local_pulse_flowsheet() %>% filter(admission_csn < 0)
+
+  expect_no_error(
+    binary <- calculate_flowsheet_feature(test_dataset, flowsheet = empty, format = "table", feature = "binary", feature_name = "x", verbose = FALSE)
+  )
+  expect_false(any(binary$x))
+
+  counts <- calculate_flowsheet_feature(test_dataset, flowsheet = empty, format = "table", feature = "count_of_values", feature_name = "x", verbose = FALSE)
+  expect_equal(nrow(counts), 0)
+})
