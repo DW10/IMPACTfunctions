@@ -6,7 +6,7 @@ output: github_document
 
 <!-- badges: start -->
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
-[![R-CMD-check](https://github.com/SAFEHR-data/IMPACTfunctions/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/SAFEHR-data/IMPACTfunctions/actions/workflows/R-CMD-check.yaml)
+[![R-CMD-check](https://github.com/DW10/IMPACTfunctions/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/DW10/IMPACTfunctions/actions/workflows/R-CMD-check.yaml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
@@ -17,7 +17,7 @@ IMPACTfunctions is an R package for building study datasets from the IMPACT peri
 ## Installation
 
 ```{r eval=FALSE}
-pak::pkg_install("SAFEHR-data/IMPACTfunctions", upgrade = TRUE)
+pak::pkg_install("DW10/IMPACTfunctions", upgrade = TRUE)
 ```
 
 > 🔒 **On UCLH RStudio Server?** The network proxy can block the download. See [Installing the package on RStudio Server](https://impactfunctions.dylanwhitaker.co.uk/articles/FAQ.html#installing-the-package-on-rstudio-server-uclh-network) in the FAQ.
@@ -62,7 +62,7 @@ Package version `r desc::desc_get_version()`, tested against the IMPACT extract 
 
 ## Contributing
 
-Bug reports and pull requests are welcome. See [CONTRIBUTING.md](.github/CONTRIBUTING.md), or open an [issue](https://github.com/SAFEHR-data/IMPACTfunctions/issues).
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](.github/CONTRIBUTING.md), or open an [issue](https://github.com/DW10/IMPACTfunctions/issues).
 
 ## Acknowledgments
 

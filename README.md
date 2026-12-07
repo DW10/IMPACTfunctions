@@ -5,7 +5,7 @@
 
 [![Lifecycle:
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
-[![R-CMD-check](https://github.com/SAFEHR-data/IMPACTfunctions/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/SAFEHR-data/IMPACTfunctions/actions/workflows/R-CMD-check.yaml)
+[![R-CMD-check](https://github.com/DW10/IMPACTfunctions/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/DW10/IMPACTfunctions/actions/workflows/R-CMD-check.yaml)
 [![License:
 MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
@@ -24,7 +24,7 @@ dictionaries so that analyses are consistent between users and datasets.
 ## Installation
 
 ``` r
-pak::pkg_install("SAFEHR-data/IMPACTfunctions", upgrade = TRUE)
+pak::pkg_install("DW10/IMPACTfunctions", upgrade = TRUE)
 ```
 
 > 🔒 **On UCLH RStudio Server?** The network proxy can block the
@@ -82,7 +82,7 @@ Package version 0.2.0.9000, tested against the IMPACT extract dated
 
 Bug reports and pull requests are welcome. See
 [CONTRIBUTING.md](.github/CONTRIBUTING.md), or open an
-[issue](https://github.com/SAFEHR-data/IMPACTfunctions/issues).
+[issue](https://github.com/DW10/IMPACTfunctions/issues).
 
 ## Acknowledgments
 

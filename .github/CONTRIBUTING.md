@@ -2,7 +2,7 @@
 
 Thanks for helping. Bug reports, questions about the data and pull requests are all welcome.
 
-- **Found a bug or a confusing error?** Open an [issue](https://github.com/SAFEHR-data/IMPACTfunctions/issues). The "error message / broken function" template asks for what we need to reproduce it.
+- **Found a bug or a confusing error?** Open an [issue](https://github.com/DW10/IMPACTfunctions/issues). The "error message / broken function" template asks for what we need to reproduce it.
 - **Adding a function?** UCLH colleagues can follow the [SLAB guide on contributing to an R package](https://uclh.slab.com/posts/how-to-contribute-to-an-r-package-kkfuh997?shr=a5jb3q7t0av7r0z9e22b36l5) (UCLH network only).
 
 Never commit real patient data, or a path that reveals where it lives.

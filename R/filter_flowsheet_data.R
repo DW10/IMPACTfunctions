@@ -118,7 +118,7 @@ filter_flowsheet_data <- function(
       timeframe_df <- dataset %>%
         select(all_of(timeframe_csn), t0 = all_of(t0), t1 = all_of(t1))
     } else {
-      cli::cli_abort("Unexpected state in timeframe logic. Please {.href [open an issue](https://github.com/SAFEHR-data/IMPACTfunctions/issues)}.")
+      cli::cli_abort("Unexpected state in timeframe logic. Please {.href [open an issue](https://github.com/DW10/IMPACTfunctions/issues)}.")
     }
   } else {
     cli::cli_abort("Incorrect value for {.arg timeframe}. See {.code ?extract_flowsheet_data}.")
@@ -176,10 +176,10 @@ filter_flowsheet_data <- function(
     NULL
     # This is a bit of a bodge but when the datatype of the measuremtns sheet is fixed this whole section can be removed
     if (typeof(subset %>% pull(anaesthesia_csn)) != typeof(timeframe_df %>% pull(anaesthesia_csn))) {
-      cli::cli_alert_danger("KNOWN BUG: {.val anaesthesia_csn} in Measurements is {.val int32} rather than {.val double}. Coercing to match. See {.href [github issue for more info](https://github.com/SAFEHR-data/IMPACTfunctions/issues/31)}")
+      cli::cli_alert_danger("KNOWN BUG: {.val anaesthesia_csn} in Measurements is {.val int32} rather than {.val double}. Coercing to match. See {.href [github issue for more info](https://github.com/DW10/IMPACTfunctions/issues/31)}")
       subset <- subset %>% mutate(anaesthesia_csn = as.double(anaesthesia_csn))
     } else {
-      cli::cli_alert_success("KNOWN BUG FIXED: Please close {.href [github issue](https://github.com/SAFEHR-data/IMPACTfunctions/issues/31)}")
+      cli::cli_alert_success("KNOWN BUG FIXED: Please close {.href [github issue](https://github.com/DW10/IMPACTfunctions/issues/31)}")
     }
 
   }
