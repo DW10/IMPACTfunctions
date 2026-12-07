@@ -17,7 +17,7 @@ knitr::opts_chunk$set(
 
 > **This article is shown without output.** The synthetic dataset doesn't include
 > PCA flowsheet rows yet
-> ([#91](https://github.com/SAFEHR-data/IMPACTfunctions/issues/91)), so the code
+> ([#91](https://github.com/DW10/IMPACTfunctions/issues/91)), so the code
 > can't run here. It runs as written on a real IMPACT extract.
 
 ```{r setup}
@@ -185,5 +185,5 @@ patient's total opioid use including PCA.
 
 > **Known dictionary issue:** one oxycodone row in `dictionary_flowsheet_pca`
 > spells its type `dose_given_nca` rather than `doses_given_nca`
-> ([#80](https://github.com/SAFEHR-data/IMPACTfunctions/issues/80)). It doesn't
+> ([#80](https://github.com/DW10/IMPACTfunctions/issues/80)). It doesn't
 > affect current results, because nurse-controlled rows aren't used in step 2.

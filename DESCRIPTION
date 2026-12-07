@@ -36,7 +36,7 @@ Suggests:
     testthat (>= 3.0.0),
     withr
 VignetteBuilder: knitr
-URL: https://impactfunctions.dylanwhitaker.co.uk, https://github.com/SAFEHR-data/IMPACTfunctions
-BugReports: https://github.com/SAFEHR-data/IMPACTfunctions/issues
+URL: https://impactfunctions.dylanwhitaker.co.uk, https://github.com/DW10/IMPACTfunctions
+BugReports: https://github.com/DW10/IMPACTfunctions/issues
 Config/roxygen2/version: 8.1.0
 Config/testthat/edition: 3
