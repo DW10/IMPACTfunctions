@@ -56,10 +56,11 @@
 #'
 #' @examples
 #' \dontrun{
+#' keys <- c("mrn", "admission_csn", "anaesthesia_csn")
 #' windows <- calculate_anaesthesia_windows(dataset)
 #' evidence <- windows %>%
-#'   left_join(calculate_anaesthesia_nmb_evidence(windows), by = c("mrn", "admission_csn", "anaesthesia_csn")) %>%
-#'   left_join(calculate_anaesthesia_volatile_evidence(windows), by = c("mrn", "admission_csn", "anaesthesia_csn"))
+#'   left_join(calculate_anaesthesia_nmb_evidence(windows), by = keys) %>%
+#'   left_join(calculate_anaesthesia_volatile_evidence(windows), by = keys)
 #' calculate_anaesthesia_classification(evidence)
 #' }
 calculate_anaesthesia_classification <- function(evidence,

@@ -75,6 +75,15 @@ reference:
   - fetch_pca_data
   - proccess_pca_data
   - pca_diagnostics
+- title: Anaesthesia type
+  desc: >
+    Classify the anaesthetic technique, airway and GA maintenance for each case.
+    `calculate_anaesthesia_type()` runs every step; each step can also be run on its own.
+  contents:
+  - calculate_anaesthesia_type
+  - calculate_anaesthesia_windows
+  - ends_with("_evidence")
+  - calculate_anaesthesia_classification
 - title: Patient characteristics
   contents:
   - recode_ethnicity
@@ -93,6 +102,10 @@ reference:
   - safe_floor_step
   - sum_distinct
   - upper_bg_rate_by_med
+  - starts_with("anaesthesia_")
+  - starts_with("classify_anaesthesia_")
+  - starts_with("prepare_anaesthesia_")
+  - is_mechanical_vent_mode
   - dict_url
   - github_url
   - github_url_issues
