@@ -1,4 +1,4 @@
-# IMPACTfunctions 0.2.0.9001
+# IMPACTfunctions 0.2.0.9003
 
 ## Breaking changes
 
@@ -6,6 +6,40 @@
   calls written for 0.2.0 need updating.
 * `calculate_flowsheet_feature(feature = "list_values")` now returns a single
   `"|"`-separated string per link column instead of a list-column.
+
+## Anaesthesia type
+
+* New `calculate_anaesthesia_*()` family classifies each case's anaesthetic
+  technique (GA, neuraxial, peripheral nerve block, sedation and
+  combinations), airway and GA maintenance (volatile, TIVA, mixed) from
+  Phases, LDAs, the MAR and flowsheets, aligned with the MPOG phenotypes
+  (#118). `calculate_anaesthesia_type()` runs everything;
+  `calculate_anaesthesia_windows()`, the seven
+  `calculate_anaesthesia_*_evidence()` functions and
+  `calculate_anaesthesia_classification()` can be run on their own.
+  Matching strings live in the new `dictionary_anaesthesia_type`.
+* Compared with the offline `derive_anaesthesia_type()` script it replaces:
+  * Evidence windows come from `calculate_procedure_times()`.
+  * MAR routes are trimmed before matching, so `"Intrathecal "` is found.
+  * A "Vent Mode" of only separators (eg `";"`) is no longer mechanical
+    ventilation.
+  * Neuromuscular blockers and neuraxial opioids are matched on
+    `simple_generic_name`, `generic_name` and `medication_name`, so branded
+    products are found.
+  * `administration_action == "Stopped"` no longer counts as infusion
+    evidence.
+  * Sustained volatile and sustained ventilation runs are broken by a gap of
+    more than `max_gap_min` (default 15 minutes) between readings, so two
+    isolated readings no longer count as sustained.
+  * The neuromuscular blocker pattern no longer matches succinylated gelatin.
+  * `in_anaesthetic_room`, `patient_in_room` and `patient_sent_to_theatres`
+    are optional; the windows are built without them when absent.
+  * `volatile_agent_detected` is `"multiple"` when more than one agent is
+    sustained.
+  * `has_tci_sedation` is renamed `has_propofol_sedation`, and the
+    `sedation_technique_IMPACT` level `"TCI Sedation"` is renamed
+    `"Propofol sedation"`, because both include non-TCI propofol infusions.
+  * Tables are filtered to the cohort before being collected.
 
 ## Flowsheet data
 
