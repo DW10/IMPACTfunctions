@@ -9,6 +9,7 @@ calculate_anaesthesia_ventilation_evidence(
   flowsheet = Measurements,
   tidal_volume_ml = 50,
   min_sustained_min = 5,
+  max_gap_min = 15,
   lookup = dictionary_anaesthesia_type,
   verbose = TRUE
 )
@@ -21,8 +22,12 @@ calculate_anaesthesia_ventilation_evidence(
 \item{tidal_volume_ml}{Observed tidal volume (mL) above which a row counts.
 Lower it for paediatric or neonatal cohorts. Default 50.}
 
-\item{min_sustained_min}{The qualifying rows must span at least this many
-minutes for \code{has_mechanical_ventilation_support}. Default 5.}
+\item{min_sustained_min}{A run of qualifying rows must span at least this
+many minutes for \code{has_mechanical_ventilation_support}. Default 5.}
+
+\item{max_gap_min}{Largest gap in minutes allowed between two qualifying
+rows in a run, so isolated readings far apart are not counted as
+sustained. Default 15. Use \code{Inf} to never break a run on a gap.}
 
 \item{lookup}{Lookup values. Defaults to \link{dictionary_anaesthesia_type}.}
 
@@ -31,8 +36,8 @@ minutes for \code{has_mechanical_ventilation_support}. Default 5.}
 \value{
 A tibble with one row per case: the case keys,
 \code{has_mechanical_ventilation} (any qualifying row),
-\code{has_mechanical_ventilation_support} (qualifying rows spanning at least
-\code{min_sustained_min}; this is the signal used as GA evidence) and
+\code{has_mechanical_ventilation_support} (a run of qualifying rows spanning
+at least \code{min_sustained_min}; this is the signal used as GA evidence) and
 \code{first_vent_ts}.
 }
 \description{

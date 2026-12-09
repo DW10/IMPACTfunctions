@@ -23,8 +23,9 @@ calculate_anaesthesia_regional_evidence(
 \value{
 A tibble with one row per case: the case keys, \code{mar_has_spinal},
 \code{mar_has_epidural}, \code{mar_has_caudal}, \code{mar_has_pnb} and
-\code{first_spinal_admin_ts} (the first intrathecal administration, used to
-detect conversion from spinal to GA).
+\code{first_spinal_admin_ts} (the first intrathecal local anaesthetic, used to
+detect conversion from spinal to GA; an intrathecal opioid alone, often
+given with a planned GA, is not used).
 }
 \description{
 Flags, per case, spinal, epidural, caudal and peripheral nerve block

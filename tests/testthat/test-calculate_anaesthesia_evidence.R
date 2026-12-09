@@ -65,7 +65,7 @@ test_that("calculate_anaesthesia_regional_evidence() detects spinals, PNBs, back
 
   r14 <- row_for(res, 14)
   expect_true(r14$mar_has_spinal)
-  expect_true(r14$first_spinal_admin_ts == as.POSIXct("2026-01-05 08:00", tz = "UTC"))
+  expect_true(is.na(r14$first_spinal_admin_ts))
 })
 
 test_that("calculate_anaesthesia_infusion_evidence() detects infusions, Rate Verify, Stopped and TCI", {
@@ -190,4 +190,56 @@ test_that("intravenous route values come from lookup", {
   infusion <- calculate_anaesthesia_infusion_evidence(windows, MAR = mar, lookup = lookup, verbose = FALSE)
   expect_true(row_for(nmb, 1)$has_nmb)
   expect_true(row_for(infusion, 2)$mar_has_propofol_infusion)
+})
+
+test_that("succinylated gelatin is not a neuromuscular blocker", {
+  windows <- calculate_anaesthesia_windows(anaes_dataset, phases = anaes_phases, verbose = FALSE)
+  mar <- dplyr::bind_rows(
+    anaes_mar_tbl,
+    anaes_mar_row(3, "Intravenous", "succinylated gelatin", "08:20", medication = "Gelofusine 4% infusion"),
+    anaes_mar_row(4, "Intravenous", NA_character_, "08:20", medication = "succinylcholine chloride 100mg")
+  ) %>% arrow::arrow_table()
+
+  res <- calculate_anaesthesia_nmb_evidence(windows, MAR = mar, verbose = FALSE)
+  expect_false(row_for(res, 3)$has_nmb)
+  expect_true(row_for(res, 4)$has_nmb)
+})
+
+test_that("isolated ventilation readings far apart are not sustained ventilation", {
+  windows <- calculate_anaesthesia_windows(anaes_dataset, phases = anaes_phases, verbose = FALSE)
+  measurements <- dplyr::bind_rows(
+    anaes_measurements_tbl,
+    anaes_fs_series(7, "Vent Mode", "08:30", "08:30", 5, "PSV"),
+    anaes_fs_series(7, "Vent Mode", "09:50", "09:50", 5, "PSV")
+  ) %>% arrow::arrow_table()
+
+  res <- calculate_anaesthesia_ventilation_evidence(windows, flowsheet = measurements, verbose = FALSE)
+  expect_true(row_for(res, 7)$has_mechanical_ventilation)
+  expect_false(row_for(res, 7)$has_mechanical_ventilation_support)
+
+  res_inf <- calculate_anaesthesia_ventilation_evidence(windows, flowsheet = measurements,
+                                                        max_gap_min = Inf, verbose = FALSE)
+  expect_true(row_for(res_inf, 7)$has_mechanical_ventilation_support)
+})
+
+test_that("calculate_anaesthesia_windows() works without the optional room-entry columns", {
+  phases <- dplyr::select(anaes_phases_tbl, -in_anaesthetic_room, -patient_sent_to_theatres)
+  windows <- calculate_anaesthesia_windows(anaes_dataset, phases = phases, verbose = FALSE)
+
+  expect_equal(nrow(windows), 15)
+  # Without in_anaesthetic_room the window opens at anaesthesia_start
+  expect_true(all(windows$anaesthesia_window_start == as.POSIXct("2026-01-05 08:00", tz = "UTC")))
+})
+
+test_that("volatile evidence rejects unknown lookup channels and lookup errors name the category", {
+  windows <- calculate_anaesthesia_windows(anaes_dataset, phases = anaes_phases, verbose = FALSE)
+  lookup <- dplyr::bind_rows(
+    dictionary_anaesthesia_type,
+    tibble::tibble(category = "volatile_flowsheet", group = "sevo_fi", value = "Inspired Sevoflurane", match = "exact")
+  )
+  expect_error(
+    calculate_anaesthesia_volatile_evidence(windows, flowsheet = anaes_measurements, lookup = lookup, verbose = FALSE),
+    "sevo_fi"
+  )
+  expect_error(anaesthesia_lookup_values(dictionary_anaesthesia_type, "no_such_category"), "no_such_category")
 })

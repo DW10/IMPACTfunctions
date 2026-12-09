@@ -75,6 +75,23 @@ calculate_anaesthesia_windows <- function(dataset,
                         "sedation", "procedure_start", "procedure_end", "anaesthesia_end")
   widen_columns <- c("in_anaesthetic_room", "patient_in_room", "block_performed", "induction")
 
+  # Room-entry columns are not recorded at every site. Drop them from the
+  # start / end columns when absent, as long as each set keeps a column.
+  optional_columns <- c("patient_sent_to_theatres", "in_anaesthetic_room", "patient_in_room")
+  absent_optional <- setdiff(optional_columns, names(phases))
+  if (length(absent_optional)) {
+    if (verbose) cli::cli_alert_warning("{.arg phases} has no {.val {absent_optional}} column{?s}; building the windows without {?it/them}.")
+    drop_absent <- function(cols, arg) {
+      kept <- setdiff(cols, absent_optional)
+      if (!length(kept)) cli::cli_abort("None of the {.arg {arg}} columns are in {.arg phases}.")
+      kept
+    }
+    anaesthesia_start_columns <- drop_absent(anaesthesia_start_columns, "anaesthesia_start_columns")
+    anaesthesia_end_columns <- drop_absent(anaesthesia_end_columns, "anaesthesia_end_columns")
+    procedure_start_columns <- drop_absent(procedure_start_columns, "procedure_start_columns")
+    procedure_end_columns <- drop_absent(procedure_end_columns, "procedure_end_columns")
+  }
+
   required <- unique(c(keys, anaesthesia_start_columns, anaesthesia_end_columns,
                        procedure_start_columns, procedure_end_columns, evidence_columns))
   missing_cols <- setdiff(required, names(phases))
@@ -239,8 +256,9 @@ calculate_anaesthesia_airway_evidence <- function(dataset,
 #'
 #' @return A tibble with one row per case: the case keys, `mar_has_spinal`,
 #'   `mar_has_epidural`, `mar_has_caudal`, `mar_has_pnb` and
-#'   `first_spinal_admin_ts` (the first intrathecal administration, used to
-#'   detect conversion from spinal to GA).
+#'   `first_spinal_admin_ts` (the first intrathecal local anaesthetic, used to
+#'   detect conversion from spinal to GA; an intrathecal opioid alone, often
+#'   given with a planned GA, is not used).
 #'
 #' @family anaesthesia type
 #' @export
@@ -279,7 +297,8 @@ calculate_anaesthesia_regional_evidence <- function(dataset,
       mar_has_epidural = any(route_lc %in% epidural),
       mar_has_caudal = any(route_lc %in% caudal),
       mar_has_pnb = any(route_lc %in% pnb),
-      first_spinal_admin_ts = anaesthesia_first_time(administration_date_time[route_lc %in% spinal]),
+      first_spinal_admin_ts = anaesthesia_first_time(administration_date_time[
+        route_lc %in% spinal & anaesthesia_normalise(pharmaceutical_class) %in% local_anaesthetic]),
       .groups = "drop"
     )
 
@@ -431,14 +450,17 @@ calculate_anaesthesia_nmb_evidence <- function(dataset,
 #' @param flowsheet The flowsheet table. Defaults to `Measurements`.
 #' @param tidal_volume_ml Observed tidal volume (mL) above which a row counts.
 #'   Lower it for paediatric or neonatal cohorts. Default 50.
-#' @param min_sustained_min The qualifying rows must span at least this many
-#'   minutes for `has_mechanical_ventilation_support`. Default 5.
+#' @param min_sustained_min A run of qualifying rows must span at least this
+#'   many minutes for `has_mechanical_ventilation_support`. Default 5.
+#' @param max_gap_min Largest gap in minutes allowed between two qualifying
+#'   rows in a run, so isolated readings far apart are not counted as
+#'   sustained. Default 15. Use `Inf` to never break a run on a gap.
 #' @inheritParams calculate_anaesthesia_airway_evidence
 #'
 #' @return A tibble with one row per case: the case keys,
 #'   `has_mechanical_ventilation` (any qualifying row),
-#'   `has_mechanical_ventilation_support` (qualifying rows spanning at least
-#'   `min_sustained_min`; this is the signal used as GA evidence) and
+#'   `has_mechanical_ventilation_support` (a run of qualifying rows spanning
+#'   at least `min_sustained_min`; this is the signal used as GA evidence) and
 #'   `first_vent_ts`.
 #'
 #' @family anaesthesia type
@@ -453,6 +475,7 @@ calculate_anaesthesia_ventilation_evidence <- function(dataset,
                                                        flowsheet = Measurements,
                                                        tidal_volume_ml = 50,
                                                        min_sustained_min = 5,
+                                                       max_gap_min = 15,
                                                        lookup = dictionary_anaesthesia_type,
                                                        verbose = TRUE) {
 
@@ -466,27 +489,31 @@ calculate_anaesthesia_ventilation_evidence <- function(dataset,
   fs <- prepare_anaesthesia_flowsheet(dataset, flowsheet, c(mode_question, tidal_question), verbose = verbose)
   dataset <- anaesthesia_cohort(dataset)
 
-  flags <- fs %>%
+  rows <- fs %>%
     mutate(.value_num = suppressWarnings(as.numeric(value)),
            .is_mechanical_mode = question %in% mode_question &
              is_mechanical_vent_mode(value, spontaneous_tokens),
            .is_tidal = question %in% tidal_question &
              !is.na(.value_num) & .value_num > tidal_volume_ml,
-           .is_vent = coalesce(.is_mechanical_mode | .is_tidal, FALSE)) %>%
+           .is_vent = coalesce(.is_mechanical_mode | .is_tidal, FALSE))
+
+  # Runs of qualifying rows, broken by gaps of more than max_gap_min
+  sustained <- rows %>%
+    filter(.is_vent, !is.na(recorded_date)) %>%
+    transmute(across(all_of(keys)), channel = "ventilation", recorded_date,
+              value_num = 1, threshold = 0) %>%
+    anaesthesia_sustained_minutes(max_gap_min = max_gap_min) %>%
+    select(all_of(keys), max_sustained_mins)
+
+  flags <- rows %>%
     group_by(across(all_of(keys))) %>%
     summarise(
       has_mechanical_ventilation = any(.is_vent),
-      .vent_span = if (any(.is_vent & !is.na(recorded_date))) {
-        as.numeric(difftime(max(recorded_date[.is_vent], na.rm = TRUE),
-                            min(recorded_date[.is_vent], na.rm = TRUE),
-                            units = "mins"))
-      } else {
-        0
-      },
       first_vent_ts = anaesthesia_first_time(recorded_date[.is_vent]),
       .groups = "drop"
     ) %>%
-    mutate(has_mechanical_ventilation_support = .vent_span >= min_sustained_min) %>%
+    left_join(sustained, by = keys) %>%
+    mutate(has_mechanical_ventilation_support = coalesce(max_sustained_mins, 0) >= min_sustained_min) %>%
     select(all_of(keys), has_mechanical_ventilation, has_mechanical_ventilation_support, first_vent_ts)
 
   anaesthesia_join_flags(dataset, flags) %>% anaesthesia_to_london()
@@ -546,6 +573,13 @@ calculate_anaesthesia_volatile_evidence <- function(dataset,
   }
 
   channel_lookup <- lookup[lookup$category == "volatile_flowsheet", c("group", "value")]
+  unknown_channels <- setdiff(channel_lookup$group, channels)
+  if (length(unknown_channels)) {
+    cli::cli_abort(c(
+      "Unsupported {.val volatile_flowsheet} group in {.arg lookup}: {.val {unknown_channels}}.",
+      "i" = "Supported groups: {.val {channels}}."
+    ))
+  }
   channel_lookup <- tibble(channel = channel_lookup$group,
                            question = anaesthesia_normalise(channel_lookup$value),
                            threshold = unname(thresholds[channel_lookup$group]))

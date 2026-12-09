@@ -26,12 +26,14 @@
   * Neuromuscular blockers and neuraxial opioids are matched on
     `simple_generic_name`, `generic_name` and `medication_name`, so branded
     products are found.
-  * `first_spinal_admin_ts` uses the same rule as `has_spinal`, so an
-    opioid-only spinal can be flagged as a spinal-to-GA conversion.
   * `administration_action == "Stopped"` no longer counts as infusion
     evidence.
-  * A sustained volatile run is broken by a gap of more than `max_gap_min`
-    (default 15 minutes) between readings.
+  * Sustained volatile and sustained ventilation runs are broken by a gap of
+    more than `max_gap_min` (default 15 minutes) between readings, so two
+    isolated readings no longer count as sustained.
+  * The neuromuscular blocker pattern no longer matches succinylated gelatin.
+  * `in_anaesthetic_room`, `patient_in_room` and `patient_sent_to_theatres`
+    are optional; the windows are built without them when absent.
   * `volatile_agent_detected` is `"multiple"` when more than one agent is
     sustained.
   * `has_tci_sedation` is renamed `has_propofol_sedation`, and the

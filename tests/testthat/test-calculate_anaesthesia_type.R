@@ -85,7 +85,7 @@ test_that("calculate_anaesthesia_type() classifies maintenance, airway, conversi
   }
   expect_equal(as.character(row_for(res, 6)$airway_conflict_flag), "phases_LDA_conflict")
 
-  expect_equal(sort(res$anaesthesia_csn[res$spinal_GA_conversion]), c(5, 14))
+  expect_equal(sort(res$anaesthesia_csn[res$spinal_GA_conversion]), 5)
   expect_equal(as.character(row_for(res, 4)$sedation_technique_IMPACT), "Propofol sedation")
   expect_equal(as.character(row_for(res, 12)$sedation_technique_IMPACT), "Propofol sedation")
 

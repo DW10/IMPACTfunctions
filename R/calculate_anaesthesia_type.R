@@ -45,8 +45,8 @@
 #'   Default 30.
 #' @param min_sustained_min Minimum span in minutes for sustained volatile and
 #'   sustained ventilation. Default 5.
-#' @param max_gap_min Passed to [calculate_anaesthesia_volatile_evidence()].
-#'   Default 15.
+#' @param max_gap_min Largest gap in minutes inside a sustained run, for both
+#'   volatile and ventilation. Default 15.
 #' @param tidal_volume_ml Passed to
 #'   [calculate_anaesthesia_ventilation_evidence()]. Default 50.
 #' @param verbose Print the steps as the function runs.
@@ -137,7 +137,8 @@ calculate_anaesthesia_type <- function(dataset,
     fs <- prepare_anaesthesia_flowsheet(windows, flowsheet, questions, verbose = verbose)
     evidence$ventilation <- calculate_anaesthesia_ventilation_evidence(
       windows, flowsheet = fs, tidal_volume_ml = tidal_volume_ml,
-      min_sustained_min = min_sustained_min, lookup = lookup, verbose = verbose)
+      min_sustained_min = min_sustained_min, max_gap_min = max_gap_min,
+      lookup = lookup, verbose = verbose)
     evidence$volatile <- calculate_anaesthesia_volatile_evidence(
       windows, flowsheet = fs, min_sustained_min = min_sustained_min,
       max_gap_min = max_gap_min, lookup = lookup, verbose = verbose)

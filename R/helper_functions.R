@@ -151,7 +151,8 @@ anaesthesia_lookup_values <- function(lookup, category, group = NULL) {
   rows <- lookup[lookup$category == category, , drop = FALSE]
   if (!is.null(group)) rows <- rows[rows$group %in% group, , drop = FALSE]
   if (nrow(rows) == 0) {
-    cli::cli_abort("{.arg lookup} has no values for category {.val {category}}{if (!is.null(group)) paste0(', group ', paste(group, collapse = '/'))}.")
+    group_text <- if (is.null(group)) "" else paste0(", group ", paste(group, collapse = "/"))
+    cli::cli_abort("{.arg lookup} has no values for category {.val {category}}{group_text}.")
   }
   rows$value
 }
@@ -413,6 +414,10 @@ is_mechanical_vent_mode <- function(x, spontaneous_tokens) {
 anaesthesia_sustained_minutes <- function(readings, max_gap_min) {
   keys <- anaesthesia_case_keys()
   readings %>%
+    # Collapse readings at the same time to their highest value, so the result
+    # does not depend on row order
+    group_by(across(all_of(c(keys, "channel", "recorded_date")))) %>%
+    summarise(value_num = max(value_num), threshold = first(threshold), .groups = "drop") %>%
     arrange(across(all_of(c(keys, "channel"))), recorded_date) %>%
     group_by(across(all_of(c(keys, "channel")))) %>%
     mutate(.above = value_num > threshold,

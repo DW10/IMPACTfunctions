@@ -17,7 +17,7 @@
 #   11 | 11 | NMB only + LDA tracheostomy -> GA, Tracheostomy, Maintenance unspecified
 #   12 | 12 | TCI combo flowsheet ("... Schnider " trailing space) + LDA epidural catheter -> epidural + propofol sedation
 #   13 | 13 | MAR tci_model propofol + sustained iso and des + NMB -> "multiple" agents, Mixed
-#   14 | 14 | Opioid-only spinal (intrathecal diamorphine), then NMB 60 min later -> conversion via opioid spinal
+#   14 | 14 | Opioid-only spinal (intrathecal diamorphine), then NMB 60 min later -> spinal flagged, but no conversion (opioid is not the anchor)
 #   15 | 15 | "Stopped" propofol row only + NMB -> no propofol infusion (Stopped no longer counts)
 
 anaes_t <- function(hhmm) as.POSIXct(paste("2026-01-05", hhmm), tz = "UTC")

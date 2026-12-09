@@ -100,7 +100,7 @@ utils::globalVariables(c(
   ".is_infusion", ".is_iv", ".is_mechanical_mode", ".is_opioid", ".is_propofol",
   ".is_tidal", ".is_vent", ".n_agents", ".new_run", ".run_id", ".run_mins",
   ".spinal_before_procedure", ".spinal_gap_min", ".tci_flowsheet", ".tci_mar",
-  ".value_num", ".vent_span", "LDAs", "airway_conflict_flag", "anaesthesia_csn_fill",
+  ".value_num", "LDAs", "airway_conflict_flag", "anaesthesia_csn_fill",
   "anaesthesia_end", "anaesthesia_maintenance_IMPACT", "anaesthesia_type_IMPACT",
   "anaesthesia_window_end", "anaesthesia_window_start", "block_performed", "channel",
   "desflurane", "dictionary_anaesthesia_type", "end_time_anaesthesia",

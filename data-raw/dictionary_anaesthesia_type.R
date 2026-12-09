@@ -33,11 +33,13 @@ dictionary_anaesthesia_type <- bind_rows(
          value = "fentanyl|alfentanil|sufentanil|morphine|diamorphine", match = "regex"),
 
   # Drug name patterns, matched against simple_generic_name, generic_name and
-  # medication_name together. "suxameth" rather than "sux" avoids ethosuximide.
+  # medication_name together. "suxameth" rather than "sux" avoids ethosuximide,
+  # and "succinylcholine" rather than "succiny" avoids succinylated gelatin
+  # (Gelofusine).
   tibble(category = "drug", group = "propofol",        value = "propofol",           match = "regex"),
   tibble(category = "drug", group = "opioid_infusion", value = "remifentan|alfentan", match = "regex"),
   tibble(category = "drug", group = "nmb",
-         value = "rocur|atracur|cisatra|vecur|suxameth|succiny|mivacur|pancur", match = "regex"),
+         value = "rocur|atracur|cisatra|vecur|suxameth|succinylcholine|mivacur|pancur", match = "regex"),
 
   # administration_action values that show an infusion is running.
   # "Stopped" is deliberately not included.

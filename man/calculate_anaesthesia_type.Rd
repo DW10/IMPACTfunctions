@@ -45,8 +45,8 @@ Default 30.}
 \item{min_sustained_min}{Minimum span in minutes for sustained volatile and
 sustained ventilation. Default 5.}
 
-\item{max_gap_min}{Passed to \code{\link[=calculate_anaesthesia_volatile_evidence]{calculate_anaesthesia_volatile_evidence()}}.
-Default 15.}
+\item{max_gap_min}{Largest gap in minutes inside a sustained run, for both
+volatile and ventilation. Default 15.}
 
 \item{tidal_volume_ml}{Passed to
 \code{\link[=calculate_anaesthesia_ventilation_evidence]{calculate_anaesthesia_ventilation_evidence()}}. Default 50.}
