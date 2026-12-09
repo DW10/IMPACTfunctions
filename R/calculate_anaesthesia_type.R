@@ -90,10 +90,13 @@ calculate_anaesthesia_type <- function(dataset,
   # skip it rather than failing with "object not found".
   table_or_abort <- function(value, arg, default) {
     tryCatch(value, error = function(e) {
+      # Only a missing object gets the "load it" advice; other errors in the
+      # argument (eg a bad filter) are passed on unchanged.
+      if (!grepl("not found", conditionMessage(e), fixed = TRUE)) stop(e)
       cli::cli_abort(c(
         "Could not find {.arg {arg}} (default {.val {default}}).",
         "i" = "Load it with {.fn attach_dataset}, pass it explicitly, or set {.code {arg} = NULL} to skip it."
-      ))
+      ), parent = e)
     })
   }
   ldas <- table_or_abort(ldas, "ldas", "LDAs")

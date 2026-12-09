@@ -23,6 +23,10 @@ dictionary_anaesthesia_type <- bind_rows(
          value = c("perineural", "peripheral block", "nerve catheter", "paravertebral"),
          match = "exact"),
 
+  # HospitalMar administration_route values for intravenous drugs (infusions,
+  # TCI and neuromuscular blockers)
+  tibble(category = "iv_route", group = "intravenous", value = "intravenous", match = "exact"),
+
   # Drugs that make a regional-route administration count as a block
   tibble(category = "regional_drug", group = "local_anaesthetic_class", value = "Local anaesthetics", match = "exact"),
   tibble(category = "regional_drug", group = "neuraxial_opioid",

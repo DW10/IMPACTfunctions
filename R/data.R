@@ -145,7 +145,7 @@
 #' @format ## `dictionary_anaesthesia_type`
 #' A dataframe with 4 columns:
 #' \describe{
-#'  \item{category}{What the value is used for: `regional_route`, `regional_drug`, `drug`, `infusion_action`, `tci_flowsheet`, `ventilation_flowsheet`, `spontaneous_vent_token`, `volatile_flowsheet` or `lda`}
+#'  \item{category}{What the value is used for: `regional_route`, `iv_route`, `regional_drug`, `drug`, `infusion_action`, `tci_flowsheet`, `ventilation_flowsheet`, `spontaneous_vent_token`, `volatile_flowsheet` or `lda`}
 #'  \item{group}{The sub-type within the category (eg `spinal`, `pnb`, `propofol`, `nmb`, `mac`)}
 #'  \item{value}{The string matched against the data}
 #'  \item{match}{`exact` (matched after trimming and ignoring case) or `regex` (a case-insensitive regular expression)}

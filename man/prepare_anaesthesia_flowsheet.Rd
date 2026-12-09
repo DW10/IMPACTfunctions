@@ -20,8 +20,9 @@ Parent function - \code{calculate_anaesthesia_type()}
 }
 \details{
 Reads the flowsheet rows used by the anaesthesia evidence functions:
-filters to the cohort's cases and the named questions before collecting,
-trims the question name (\code{question}), keeps \code{value} as character, and keeps
+filters to the cohort's cases and the named questions before collecting
+(matched after trimming and ignoring case), stores the trimmed, lower-cased
+name as \code{question}, keeps \code{value} as character, and keeps
 rows inside the procedure window. Measurements has no \code{mrn}, so it is joined
 on \code{admission_csn} and \code{anaesthesia_csn}. Returns its input unchanged if it
 has already been prepared.

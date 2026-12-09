@@ -338,11 +338,12 @@ calculate_anaesthesia_infusion_evidence <- function(dataset,
   infusion_actions <- anaesthesia_normalise(infusion_actions)
   propofol <- anaesthesia_lookup_regex(lookup, "drug", "propofol")
   opioid <- anaesthesia_lookup_regex(lookup, "drug", "opioid_infusion")
+  iv_routes <- anaesthesia_normalise(anaesthesia_lookup_values(lookup, "iv_route"))
 
   flags <- mar %>%
     mutate(.is_propofol = str_detect(name_combined, propofol),
            .is_opioid = str_detect(name_combined, opioid),
-           .is_iv = route_lc == "intravenous",
+           .is_iv = route_lc %in% iv_routes,
            .is_infusion = !is.na(infusion_rate) |
              anaesthesia_normalise(administration_action) %in% infusion_actions,
            .has_tci = !is.na(tci_model) & stringr::str_trim(tci_model) != "") %>%
@@ -397,9 +398,10 @@ calculate_anaesthesia_nmb_evidence <- function(dataset,
   dataset <- anaesthesia_cohort(dataset)
 
   nmb <- anaesthesia_lookup_regex(lookup, "drug", "nmb")
+  iv_routes <- anaesthesia_normalise(anaesthesia_lookup_values(lookup, "iv_route"))
 
   flags <- mar %>%
-    filter(str_detect(name_combined, nmb), route_lc == "intravenous") %>%
+    filter(str_detect(name_combined, nmb), route_lc %in% iv_routes) %>%
     group_by(across(all_of(keys))) %>%
     summarise(has_nmb = TRUE,
               first_nmb_ts = anaesthesia_first_time(administration_date_time),
@@ -457,8 +459,8 @@ calculate_anaesthesia_ventilation_evidence <- function(dataset,
   keys <- anaesthesia_case_keys()
   if (verbose) cli::cli_progress_step("Reading ventilation evidence from {.arg flowsheet}")
 
-  mode_question <- anaesthesia_lookup_values(lookup, "ventilation_flowsheet", "mode")
-  tidal_question <- anaesthesia_lookup_values(lookup, "ventilation_flowsheet", "tidal")
+  mode_question <- anaesthesia_normalise(anaesthesia_lookup_values(lookup, "ventilation_flowsheet", "mode"))
+  tidal_question <- anaesthesia_normalise(anaesthesia_lookup_values(lookup, "ventilation_flowsheet", "tidal"))
   spontaneous_tokens <- anaesthesia_lookup_values(lookup, "spontaneous_vent_token")
 
   fs <- prepare_anaesthesia_flowsheet(dataset, flowsheet, c(mode_question, tidal_question), verbose = verbose)
@@ -545,7 +547,7 @@ calculate_anaesthesia_volatile_evidence <- function(dataset,
 
   channel_lookup <- lookup[lookup$category == "volatile_flowsheet", c("group", "value")]
   channel_lookup <- tibble(channel = channel_lookup$group,
-                           question = stringr::str_trim(channel_lookup$value),
+                           question = anaesthesia_normalise(channel_lookup$value),
                            threshold = unname(thresholds[channel_lookup$group]))
 
   fs <- prepare_anaesthesia_flowsheet(dataset, flowsheet, channel_lookup$question, verbose = verbose)
@@ -592,7 +594,7 @@ calculate_anaesthesia_volatile_evidence <- function(dataset,
 #' flowsheets until 2024 and on the MAR (`tci_model`) after, so use this with
 #' [calculate_anaesthesia_infusion_evidence()] for full coverage. Question
 #' names are in [dictionary_anaesthesia_type] (`category == "tci_flowsheet"`)
-#' and are matched after trimming.
+#' and are matched after trimming and ignoring case.
 #'
 #' @inheritParams calculate_anaesthesia_ventilation_evidence
 #'
@@ -616,9 +618,9 @@ calculate_anaesthesia_tci_evidence <- function(dataset,
   keys <- anaesthesia_case_keys()
   if (verbose) cli::cli_progress_step("Reading TCI evidence from {.arg flowsheet}")
 
-  propofol <- stringr::str_trim(anaesthesia_lookup_values(lookup, "tci_flowsheet", "propofol"))
-  opioid <- stringr::str_trim(anaesthesia_lookup_values(lookup, "tci_flowsheet", "opioid"))
-  combo <- stringr::str_trim(anaesthesia_lookup_values(lookup, "tci_flowsheet", "combo"))
+  propofol <- anaesthesia_normalise(anaesthesia_lookup_values(lookup, "tci_flowsheet", "propofol"))
+  opioid <- anaesthesia_normalise(anaesthesia_lookup_values(lookup, "tci_flowsheet", "opioid"))
+  combo <- anaesthesia_normalise(anaesthesia_lookup_values(lookup, "tci_flowsheet", "combo"))
 
   fs <- prepare_anaesthesia_flowsheet(dataset, flowsheet, c(propofol, opioid, combo), verbose = verbose)
   dataset <- anaesthesia_cohort(dataset)

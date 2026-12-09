@@ -31,7 +31,7 @@ Flags, per case, TCI pump flowsheets charted in the procedure window (see
 flowsheets until 2024 and on the MAR (\code{tci_model}) after, so use this with
 \code{\link[=calculate_anaesthesia_infusion_evidence]{calculate_anaesthesia_infusion_evidence()}} for full coverage. Question
 names are in \link{dictionary_anaesthesia_type} (\code{category == "tci_flowsheet"})
-and are matched after trimming.
+and are matched after trimming and ignoring case.
 }
 \examples{
 \dontrun{

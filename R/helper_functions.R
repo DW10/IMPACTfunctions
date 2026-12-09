@@ -313,8 +313,9 @@ prepare_anaesthesia_mar <- function(dataset, MAR, verbose = TRUE) {
 #' Parent function - `calculate_anaesthesia_type()`
 #'
 #' Reads the flowsheet rows used by the anaesthesia evidence functions:
-#' filters to the cohort's cases and the named questions before collecting,
-#' trims the question name (`question`), keeps `value` as character, and keeps
+#' filters to the cohort's cases and the named questions before collecting
+#' (matched after trimming and ignoring case), stores the trimmed, lower-cased
+#' name as `question`, keeps `value` as character, and keeps
 #' rows inside the procedure window. Measurements has no `mrn`, so it is joined
 #' on `admission_csn` and `anaesthesia_csn`. Returns its input unchanged if it
 #' has already been prepared.
@@ -326,7 +327,7 @@ prepare_anaesthesia_mar <- function(dataset, MAR, verbose = TRUE) {
 prepare_anaesthesia_flowsheet <- function(dataset, flowsheet, questions, verbose = TRUE) {
 
   if (inherits(flowsheet, "anaesthesia_flowsheet")) {
-    return(flowsheet %>% filter(question %in% stringr::str_trim(questions)))
+    return(flowsheet %>% filter(question %in% anaesthesia_normalise(questions)))
   }
 
   keys <- anaesthesia_case_keys()
@@ -338,18 +339,26 @@ prepare_anaesthesia_flowsheet <- function(dataset, flowsheet, questions, verbose
     cli::cli_abort("{.arg flowsheet} is missing the column{?s} {.val {missing_cols}}.")
   }
 
-  questions <- stringr::str_trim(questions)
+  questions <- anaesthesia_normalise(questions)
   cohort_anaesthesia <- unique(stats::na.omit(dataset$anaesthesia_csn))
 
-  # Allow for a trailing space in the charted question name
-  question_names <- c(questions, paste0(questions, " "))
-  fs <- flowsheet %>%
+  cohort_flowsheet <- flowsheet %>%
     select(all_of(required)) %>%
     anaesthesia_coerce_keys() %>%
-    filter(anaesthesia_csn %in% !!cohort_anaesthesia,
-           flowsheet_question_name %in% !!question_names) %>%
+    filter(anaesthesia_csn %in% !!cohort_anaesthesia)
+
+  # Match the charted names ignoring case and surrounding spaces, then filter
+  # on the exact charted names so the filter still runs in arrow.
+  charted_names <- cohort_flowsheet %>%
+    distinct(flowsheet_question_name) %>%
     collect() %>%
-    mutate(question = stringr::str_trim(flowsheet_question_name),
+    pull(flowsheet_question_name)
+  question_names <- charted_names[anaesthesia_normalise(charted_names) %in% questions]
+
+  fs <- cohort_flowsheet %>%
+    filter(flowsheet_question_name %in% !!question_names) %>%
+    collect() %>%
+    mutate(question = anaesthesia_normalise(flowsheet_question_name),
            value = as.character(value))
 
   windows <- dataset %>% select(all_of(keys), procedure_window_start, procedure_window_end)

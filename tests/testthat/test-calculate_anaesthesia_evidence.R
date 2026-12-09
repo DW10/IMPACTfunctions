@@ -154,3 +154,40 @@ test_that("is_mechanical_vent_mode() classifies compound and empty vent mode tok
     c(TRUE, FALSE, FALSE, FALSE, TRUE, FALSE)
   )
 })
+
+test_that("flowsheet questions are matched ignoring case and surrounding spaces", {
+  windows <- calculate_anaesthesia_windows(anaes_dataset, phases = anaes_phases, verbose = FALSE)
+  measurements <- anaes_measurements_tbl %>%
+    dplyr::mutate(flowsheet_question_name = dplyr::case_when(
+      flowsheet_question_name == "Vent Mode" ~ " vent mode",
+      flowsheet_question_name == "Expired Sevoflurane" ~ "EXPIRED SEVOFLURANE",
+      .default = flowsheet_question_name
+    )) %>%
+    arrow::arrow_table()
+
+  vent <- calculate_anaesthesia_ventilation_evidence(windows, flowsheet = measurements, verbose = FALSE)
+  volatile <- calculate_anaesthesia_volatile_evidence(windows, flowsheet = measurements, verbose = FALSE)
+
+  expect_true(row_for(vent, 1)$has_mechanical_ventilation_support)
+  expect_true(row_for(vent, 6)$has_mechanical_ventilation_support)
+  expect_true(row_for(volatile, 1)$volatile_maintained)
+})
+
+test_that("intravenous route values come from lookup", {
+  windows <- calculate_anaesthesia_windows(anaes_dataset, phases = anaes_phases, verbose = FALSE)
+  mar <- anaes_mar_tbl %>%
+    dplyr::mutate(administration_route = dplyr::if_else(administration_route == "Intravenous", "IV", administration_route)) %>%
+    arrow::arrow_table()
+
+  default_lookup <- calculate_anaesthesia_nmb_evidence(windows, MAR = mar, verbose = FALSE)
+  expect_false(row_for(default_lookup, 1)$has_nmb)
+
+  lookup <- dplyr::bind_rows(
+    dictionary_anaesthesia_type,
+    tibble::tibble(category = "iv_route", group = "intravenous", value = "IV", match = "exact")
+  )
+  nmb <- calculate_anaesthesia_nmb_evidence(windows, MAR = mar, lookup = lookup, verbose = FALSE)
+  infusion <- calculate_anaesthesia_infusion_evidence(windows, MAR = mar, lookup = lookup, verbose = FALSE)
+  expect_true(row_for(nmb, 1)$has_nmb)
+  expect_true(row_for(infusion, 2)$mar_has_propofol_infusion)
+})

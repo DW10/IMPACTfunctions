@@ -169,3 +169,18 @@ test_that("calculate_anaesthesia_type() matches reference output on parity cases
     expect_equal(as.character(res_sub[[col]]), as.character(ref_sub[[col]]))
   }
 })
+
+test_that("calculate_anaesthesia_type() reports a missing table, but passes other errors on", {
+  expect_error(
+    calculate_anaesthesia_type(anaes_dataset, phases = anaes_phases, ldas = no_such_table,
+                               MAR = anaes_mar, flowsheet = anaes_measurements, verbose = FALSE),
+    "Could not find"
+  )
+  err <- expect_error(
+    calculate_anaesthesia_type(anaes_dataset, phases = anaes_phases, ldas = anaes_ldas,
+                               MAR = stop("bad MAR query"), flowsheet = anaes_measurements,
+                               verbose = FALSE),
+    "bad MAR query"
+  )
+  expect_false(grepl("Could not find", conditionMessage(err)))
+})

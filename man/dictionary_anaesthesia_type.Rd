@@ -9,7 +9,7 @@
 
 A dataframe with 4 columns:
 \describe{
-\item{category}{What the value is used for: \code{regional_route}, \code{regional_drug}, \code{drug}, \code{infusion_action}, \code{tci_flowsheet}, \code{ventilation_flowsheet}, \code{spontaneous_vent_token}, \code{volatile_flowsheet} or \code{lda}}
+\item{category}{What the value is used for: \code{regional_route}, \code{iv_route}, \code{regional_drug}, \code{drug}, \code{infusion_action}, \code{tci_flowsheet}, \code{ventilation_flowsheet}, \code{spontaneous_vent_token}, \code{volatile_flowsheet} or \code{lda}}
 \item{group}{The sub-type within the category (eg \code{spinal}, \code{pnb}, \code{propofol}, \code{nmb}, \code{mac})}
 \item{value}{The string matched against the data}
 \item{match}{\code{exact} (matched after trimming and ignoring case) or \code{regex} (a case-insensitive regular expression)}
