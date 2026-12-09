@@ -91,3 +91,37 @@ utils::globalVariables(c(
   "shift_poportion_positive", "shift_start", "sq_error", "start_max",
   "start_min", "start_time", "start_width", "total_sq_error"
 ))
+
+# Column names used by the calculate_anaesthesia_*() family
+# (calculate_anaesthesia_evidence.R, calculate_anaesthesia_classification.R,
+# calculate_anaesthesia_type.R and their helpers).
+utils::globalVariables(c(
+  ".above", ".ga", ".ga_after_procedure", ".ga_started_ts", ".gap", ".has_tci",
+  ".is_infusion", ".is_iv", ".is_mechanical_mode", ".is_opioid", ".is_propofol",
+  ".is_tidal", ".is_vent", ".n_agents", ".new_run", ".run_id", ".run_mins",
+  ".spinal_before_procedure", ".spinal_gap_min", ".tci_flowsheet", ".tci_mar",
+  ".value_num", ".vent_span", "LDAs", "airway_conflict_flag", "anaesthesia_csn_fill",
+  "anaesthesia_end", "anaesthesia_maintenance_IMPACT", "anaesthesia_type_IMPACT",
+  "anaesthesia_window_end", "anaesthesia_window_start", "block_performed", "channel",
+  "desflurane", "dictionary_anaesthesia_type", "end_time_anaesthesia",
+  "end_time_procedure", "first_nmb_ts", "first_propofol_iv_ts",
+  "first_spinal_admin_ts", "first_vent_ts", "flowsheet_has_tci_combo",
+  "flowsheet_has_tci_opioid", "flowsheet_has_tci_propofol",
+  "general_airway_technique_IMPACT", "has_block", "has_caudal", "has_epidural",
+  "has_general_anaesthesia", "has_mechanical_ventilation",
+  "has_mechanical_ventilation_support", "has_neuraxial", "has_nmb",
+  "has_opioid_infusion", "has_pnb", "has_propofol_infusion",
+  "has_propofol_sedation", "has_sedation", "has_spinal", "has_tci", "has_tiva",
+  "has_tracheostomy", "induction", "infusion_rate", "intubation", "isoflurane",
+  "lda_description", "lda_has_ETT", "lda_has_SAD", "lda_has_epidural", "lda_type",
+  "mac", "mar_has_caudal", "mar_has_epidural", "mar_has_opioid_infusion",
+  "mar_has_pnb", "mar_has_propofol_infusion", "mar_has_spinal", "mar_has_tci_combo",
+  "mar_has_tci_opioid", "mar_has_tci_propofol", "max_sustained_mins", "name_combined",
+  "neuraxial_technique_IMPACT", "phases_has_ETT", "phases_has_SAD",
+  "phases_has_block_umbrella", "phases_has_sedation_signal", "pnb_technique_IMPACT",
+  "procedure_end", "procedure_start", "procedure_window_end", "procedure_window_start",
+  "question", "route_lc", "sad_inserted", "sedation", "sedation_technique_IMPACT",
+  "sevoflurane", "spinal_GA_conversion", "start_time_anaesthesia",
+  "start_time_procedure", "tci_model", "tci_source", "threshold", "value_num",
+  "volatile_agent_detected", "volatile_maintained", "volatile_max_sustained_mins"
+))

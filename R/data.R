@@ -133,3 +133,23 @@
 #'
 #' @source <https://docs.google.com/spreadsheets/d/1u1p7TlS8tmzGzNCIWHRg2Nn85YzLGfeF1bR5bbnQLbE/edit?gid=0#gid=0>
 "dictionary_flowsheet_pca"
+
+#' Anaesthesia type lookup values
+#'
+#' The strings the `calculate_anaesthesia_*()` functions match against the
+#' data: regional routes and drugs, drug name patterns, infusion actions,
+#' flowsheet question names, spontaneous ventilation tokens and LDA patterns.
+#' Pass a modified copy as `lookup` to change them, for example to add a new
+#' route or flowsheet name. Numeric thresholds are function arguments instead.
+#'
+#' @format ## `dictionary_anaesthesia_type`
+#' A dataframe with 4 columns:
+#' \describe{
+#'  \item{category}{What the value is used for: `regional_route`, `regional_drug`, `drug`, `infusion_action`, `tci_flowsheet`, `ventilation_flowsheet`, `spontaneous_vent_token`, `volatile_flowsheet` or `lda`}
+#'  \item{group}{The sub-type within the category (eg `spinal`, `pnb`, `propofol`, `nmb`, `mac`)}
+#'  \item{value}{The string matched against the data}
+#'  \item{match}{`exact` (matched after trimming and ignoring case) or `regex` (a case-insensitive regular expression)}
+#' }
+#'
+#' @source Built in `data-raw/dictionary_anaesthesia_type.R`.
+"dictionary_anaesthesia_type"
