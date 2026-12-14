@@ -34,7 +34,7 @@ We will build one row per operation with these columns:
 | `intra_op_…` | Simple analgesia and opioids given in theatre | [Medications](medications.html) |
 | `recovery_opioid_given`, `recovery_opioid_doses`, `recovery_ome` | Opioids in the six hours after surgery | [Medications](medications.html) |
 | `pain_rest_24h_median` | Median pain score at rest in the 24 hours after surgery | [Flowsheets](flowsheets.html) |
-| `procedure_minutes` | How long the operation took | [Procedure times](procedure_times.html) |
+| `procedure_minutes` | How long the operation took | [Procedure times](#procedure-duration) |
 
 ```{r setup, message = FALSE}
 library(IMPACTfunctions)
@@ -333,8 +333,7 @@ study <- study %>%
 ```
 
 Run it once with `diagnostics = TRUE` first to see the plots for choosing
-`start_width_limit` and `end_width_limit`. See
-[Procedure times](procedure_times.html) for how the times are chosen.
+`start_width_limit` and `end_width_limit`.
 
 # 9. The study dataset
 
