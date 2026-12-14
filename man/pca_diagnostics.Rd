@@ -7,20 +7,39 @@
 pca_diagnostics(diagnotic_return)
 }
 \arguments{
-\item{diagnotic_return}{A list containing diagnostic output from \code{process_pca_data()}
-generated with \code{diagnostic = TRUE}. Expected to contain flowsheet data
-and PCA results as elements.}
+\item{diagnotic_return}{The list returned by \code{proccess_pca_data()} with
+\code{diagnostics = TRUE}: the processed flowsheet rows, the hourly
+results and the NCA rows. A two-element list from an earlier version
+also works, without the NCA concentrations.}
 }
 \value{
 Invisibly returns NULL. Launches an interactive Shiny application for
 browsing diagnostic plots by admission CSN.
 }
 \description{
-Launch an interactive Shiny dashboard for exploring PCA diagnostic results.
+Launch an interactive Shiny dashboard for checking how
+\code{proccess_pca_data()} reconstructed PCA and NCA use for each admission.
 }
 \details{
-The dashboard displays flowsheet timeseries and cumulative values for each
-admission case. Navigate between cases using the Previous/Next buttons.
+Find an admission by typing all or part of its \code{admission_csn} in the
+search box, or step through admissions with the Previous/Next buttons (or
+the left and right arrow keys).
+
+For the selected admission the dashboard shows:
+\itemize{
+\item \strong{Opioids given}: one row per drug and delivery (PCA or NCA)
+with the route, syringe concentration, fitted PCA bolus size, first and
+last hour, total and peak hourly dose in mg, and the parenteral oral
+morphine equivalent (OME).
+\item \strong{PCA flowsheets}: one row per flowsheet type with the number of
+readings, the documentation type guessed (cumulative or incremental) and
+the number of resets flagged.
+\item \strong{Charted flowsheet values}: the raw charted values in their own
+units, the corrected cumulative curve, and the readings flagged as resets.
+\item \strong{Cumulative dose}: each flowsheet converted to mg against the
+best estimate returned by \code{proccess_pca_data()}.
+\item \strong{Hourly dose}: the hourly mg returned, by drug and delivery.
+}
 
 Requires interactive mode. Will exit with an error if run non-interactively
 or if input is not a properly formatted list.

@@ -25,6 +25,18 @@
     as the amount given in each hour and returned with the new column
     `delivery = "NCA"` (PCA rows have `delivery = "PCA"`). Admissions with NCA
     rows only are also handled (#110).
+* `pca_diagnostics()` is easier to read and navigate:
+  * Search for an admission by typing all or part of its `admission_csn`, as
+    well as using Previous/Next (or the arrow keys).
+  * New tables for each admission: the opioids given (drug, PCA/NCA, route,
+    concentration, fitted bolus, times, total and peak hourly mg, OME) and
+    the PCA flowsheets (readings, documentation type, resets flagged).
+  * The plots are split into charted values (in their own units, with a
+    legend for the reset flags), cumulative mg against the best estimate,
+    and hourly mg by drug and delivery.
+  * Admissions with NCA rows only are now listed; they were missing before.
+* `proccess_pca_data(diagnostics = TRUE)` returns a named list (`flowsheet`,
+  `result`, `nca`). The first two elements are unchanged; `nca` is new.
 
 ## Flowsheet data
 

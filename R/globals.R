@@ -90,5 +90,7 @@ utils::globalVariables(c(
   "reset_offset", "reset_to_zero", "reset_true", "running_offset",
   "shift_poportion_positive", "shift_start", "sq_error", "start_max",
   "start_min", "start_time", "start_width", "total_sq_error", "mg_total",
-  "volume_given", "delivery"
+  "volume_given", "delivery", "administration_route", "binned_value_ome",
+  "charted_cumulative", "doc", "estimate", "flag", "flowsheet_row_epic_id",
+  "series", "simple_generic_name", "value", "recorded_date"
 ))

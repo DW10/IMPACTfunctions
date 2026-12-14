@@ -36,7 +36,9 @@ volume row to fit against, are not used (with a warning).}
 \value{
 If \code{diagnostics = FALSE}: data frame with cumulative PCA usage and binned totals by admission and hour and drug. All values are given in milligram (mg) regardless of drug.
 The \code{delivery} column is \code{"PCA"} or \code{"NCA"}; NCA rows have the same columns, so summing \code{binned_value} or \code{binned_value_ome} per admission includes both.
-If \code{diagnostics = TRUE}: list containing processed flowsheet data and results.
+If \code{diagnostics = TRUE}: a list for \code{pca_diagnostics()} with elements
+\code{flowsheet} (the processed PCA flowsheet rows), \code{result} (the table above)
+and \code{nca} (the NCA flowsheet rows, with their dictionary columns).
 }
 \description{
 Clean, classify, and interpolate PCA flowsheet data.

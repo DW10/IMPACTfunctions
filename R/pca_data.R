@@ -116,7 +116,9 @@ fetch_pca_data <- function(dataset,
 #'
 #' @return If \code{diagnostics = FALSE}: data frame with cumulative PCA usage and binned totals by admission and hour and drug. All values are given in milligram (mg) regardless of drug.
 #'   The `delivery` column is `"PCA"` or `"NCA"`; NCA rows have the same columns, so summing `binned_value` or `binned_value_ome` per admission includes both.
-#'   If \code{diagnostics = TRUE}: list containing processed flowsheet data and results.
+#'   If \code{diagnostics = TRUE}: a list for \code{pca_diagnostics()} with elements
+#'   `flowsheet` (the processed PCA flowsheet rows), `result` (the table above)
+#'   and `nca` (the NCA flowsheet rows, with their dictionary columns).
 #'
 #' @importFrom zoo na.approx
 #' @export
@@ -166,7 +168,7 @@ proccess_pca_data <- function(pca_data,
     if(verbose){cli::cli_progress_done()}
     if(diagnostics){
       cli::cli_alert_warning("Returning the list for diagnostics. Use in {.fn pca_diagnostics} only.")
-      return(list(flowsheet_df, result))
+      return(list(flowsheet = flowsheet_df, result = result, nca = nca_df))
     }
     cli::cli_alert_success("Returning pca_dataset")
     return(result)
@@ -402,7 +404,7 @@ proccess_pca_data <- function(pca_data,
 
     if(diagnostics){
       cli::cli_alert_warning("Returning the list for diagnostics. Use in {.fn pca_diagnostics} only.")
-      diagnotic_return <- list(flowsheet_df, result)
+      diagnotic_return <- list(flowsheet = flowsheet_df, result = result, nca = nca_df)
       return(diagnotic_return)
     }else{
       cli::cli_alert_success("Returning pca_dataset")
