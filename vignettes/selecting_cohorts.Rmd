@@ -14,109 +14,332 @@ knitr::opts_chunk$set(
 )
 ```
 
-```{r echo=FALSE, eval=TRUE, message=FALSE}
-# Instead of librarying the package, we actually want to dynamically load_all
-
+```{r setup, message = FALSE}
 library(IMPACTfunctions)
 library(arrow)
 library(dplyr)
 ```
 
-```{r eval=TRUE, message=FALSE, echo=FALSE}
-#If you do not have a real dataset, load the synthetic dataset
+```{r, include = FALSE}
 synth_data <- load_synthetic_dataset()
 attach_dataset(synth_data)
 rm(synth_data)
+
+# Start every article with an empty eligibility table
+reset_eligibility <- function() {
+  if (exists("eligibility_criteria", envir = globalenv())) {
+    rm("eligibility_criteria", envir = globalenv())
+  }
+}
+reset_eligibility()
 ```
 
-```{r setup, eval=FALSE, echo=TRUE}
-library(IMPACTfunctions)
-library(arrow)
-library(dplyr)
+Most research and QI questions are about a particular group of patients. The
+group can be broad (*"what is the prevalence of x across all surgical patients at
+UCLH?"*) or narrow (*"what is the prevalence of y in patients aged 20 to 22
+undergoing a tonsillectomy who have a history of z?"*). This article shows how to
+build that group, the **cohort**, from the `Procedures` table, and how to record
+each step so you can report it.
+
+The examples use the synthetic dataset. Its OPCS codes and dates are random, so
+the numbers are not meaningful, but the code is the same on real data.
+
+# How the cohort functions fit together
+
+It helps to think of a CONSORT flow diagram:
+
+- **`cohort_enforce_...()` functions apply a single criterion**, like one bullet
+  point in a box on the diagram. For example, `cohort_enforce_discharged()`
+  removes procedures with no discharge date.
+- **`cohort_...()` functions apply a group of criteria**, like one box on the
+  diagram. For example, `cohort_complete_admissions()` runs five
+  `cohort_enforce_...()` functions to remove incomplete records.
+- **Your cohort is the whole diagram:** the `cohort_...()` and
+  `cohort_enforce_...()` functions you chain together.
+
+Every function takes a procedures table and returns a filtered procedures table,
+so they can be chained with `%>%` in any order. Each one also records what it
+removed in the `eligibility_criteria` table (see
+[Reporting your cohort](#reporting-your-cohort)).
+
+**In short:**
+
+- Start with `cohort_complete_admissions()` to remove incomplete records.
+- Select procedures with `cohort_procedure_codes()`.
+- Add or drop single criteria with the `cohort_enforce_...()` functions.
+- Look at `eligibility_criteria` to see what was removed at each step.
+
+# Start with complete admissions
+
+The `Procedures` table includes patients who are still in hospital, records with
+missing dates and procedures that haven't been coded yet. Features such as length
+of stay or discharge medications would be `NA` or wrong for these patients, so
+most analyses should remove them first.
+
+`cohort_complete_admissions()` does this in one call:
+
+```{r}
+complete <- cohort_complete_admissions(Procedures, verbose = TRUE)
 ```
 
-# Intro 
+With its defaults it is the same as running:
 
-Often when doing research or QI we will have a question that is focused on a specific patient population. This population definition can be vauge and wide or specific and narrow. We may want to to use the entire dataset (eg *"What is the prevalence of $x$ across all patients at UCLH"*) or be very specific (*"What is the prevalence of $y$ in patients undergoing $proc$ aged between 20 and 22 who have a PMH of $z$"*).
-
-In this vignette we will present some of the ways (and possible pitfalls) to make a study population. 
-
-## Summary of options:
-
-There are three levels of functions, starting with the top level:
-
-1) **Whole cohort functions** - These function apply a series of eligability criteria groups to filter down from the raw dataset to a final cohort. These are analogous to the whole CONSORT flow diagram. 
-
-Examples:
-- Whole dataset 
-- Cohorting by surgical procedure codes
-
-2) **Topic area functions** - These functions tackle a group of eligibility criteria, such as missing data or Date range selections. These can be considered a box on on the CONSORT flow diagram.
-
-Examples:
-- `cohort_complete_procedures()`
-- `cohort_date_range()`
-- `cohort_procedure_group()`
-
-3) **Single criteria functions** - These functions tackle a single eligibility criteria. For example in `cohort_complete_procedures()` we may want to check if there is a corresponding anaesthetic chart, if there is a discharge date and the datetime stamps are in the correct order. These can be considered a bullet point within the CONSORT flow diagram box. *These functions are prefixed with `cohort_enforce_...` to denote this.*
-
-Examples:
-- `cohort_enforce_anaesthetic_chart()`
-- `cohort_enforce_discharged()`
-
-#TL;DR
-
-To use the **whole dataset** clean the procedures with `cohort_whole_dataset()`. [LINK](# Whole dataset)
-To do surgical procedure case control use `cohort_procedures()`. [LINK](# Surgical Procedure)
-To see what eligibility criteria have been used, run `eligability_criteria %>% View()`
-
-# Whole cohort functions
-
-## Whole dataset
-
-We often want to use the whole data set to ask questions, Such as *"of all patients who have had surgery at UCLH, what is ..."*.
-
-We might be *tempted* in just using the `Procedures` table but there may be a few common pitfalls.
-
-We will present the following functions to cohort on a particular axis: `cohort_complete_admissions()` and `cohort_remove_reoperations()` and then demonstrate how they can be used in the function `cohort_whole_dataset()`. 
-
-
-# Topic area functions
-
-## `cohort_complete_admissions()` - Remove encounters with missing data.
-
-Depending on the dataset generation dates the dataset may contain patients who have been admitted but not discharge, if we calculate features such as `length_of_stay` or `discharge_medications` we will generate NA's that may skew our results. Thus we can use `cohort_complete_admissions()` to remove encounters with missing data over a series of criteria. 
-
-```{r chunk 1}
-
-#nrow(Procedures)
-
-#study_dataset <- cohort_complete_admissions(procedures_table = Procedures)
-
-#nrow(study_dataset)
-
+```{r, eval = FALSE}
+Procedures %>%
+  cohort_enforce_discharged() %>%
+  cohort_enforce_dates_complete() %>%
+  cohort_enforce_dates_ordered() %>%
+  cohort_enforce_complete_anaesthetic_chart() %>%
+  cohort_enforce_procedure_coded()
 ```
 
-## Reoperations
+Each step can be turned off with its `enforce_...` argument. For example, a study
+of procedures done without an anaesthetist would keep records with no
+anaesthetic chart:
 
+```{r, eval = FALSE}
+cohort_complete_admissions(Procedures, enforce_complete_anaesthetic_chart = FALSE)
+```
 
-## Surgical Specialities 
+| Argument | Removes | Default |
+|---|---|---|
+| `enforce_discharged` | Patients not yet discharged | `TRUE` |
+| `enforce_dates_complete` | Records missing any of `dates_completed_cols` (admission, operation and discharge dates by default) | `TRUE` |
+| `enforce_date_order` | Records where admission, operation and discharge are out of order | `TRUE` |
+| `enforce_complete_anaesthetic_chart` | Procedures with no anaesthetic chart (`anaesthesia_csn` is missing) | `TRUE` |
+| `enforce_coded` | Procedures not yet coded by clinical coding | `TRUE` |
+| `enforce_single_procedure` | Every procedure after the first in an admission | `FALSE` |
 
+## One procedure per admission
 
-## Admission and discharge dates
+Some functions join data on `admission_csn`, which assumes each admission has
+only one procedure. A patient who returns to theatre during the same admission
+breaks that assumption. `enforce_single_procedure = TRUE` keeps only the first
+(index) procedure of each admission:
 
+```{r, eval = FALSE}
+cohort_complete_admissions(Procedures, enforce_single_procedure = TRUE)
+```
 
-# Surgical Procedure
+Every admission in the synthetic data has a single procedure, so this removes
+nothing here. On real data it usually does.
 
+# Single criteria: `cohort_enforce_...()`
 
+Use these when you want one criterion on its own, or a different combination
+from `cohort_complete_admissions()`.
 
-# Specific patient/procedure list
+| Function | Removes |
+|---|---|
+| `cohort_enforce_discharged()` | Patients not yet discharged |
+| `cohort_enforce_dates_complete()` | Records missing key dates |
+| `cohort_enforce_dates_ordered()` | Records with dates out of order |
+| `cohort_enforce_complete_anaesthetic_chart()` | Procedures with no anaesthetic chart |
+| `cohort_enforce_procedure_coded()` | Uncoded procedures |
+| `cohort_enforce_single_procedure()` | Procedures after the first in an admission |
+| `cohort_enforce_opt_out()` | Patients who have opted out of the NHS National Data Opt-out (and, optionally, restricted records) |
 
+They chain like any other dplyr step. Research cohorts should usually remove
+patients who have opted out of data sharing:
 
-# A note on optimisation
+```{r}
+reset_eligibility()
 
-Generally when we filter dataframes we would ideally want to use the narrowest filter first to cut down the size of the dataframe to then iterate over for the subsequent filters. 
+research_cohort <- Procedures %>%
+  cohort_complete_admissions() %>%
+  cohort_enforce_opt_out(verbose = TRUE)
+```
 
-When we are using arrow files, rather than calling the df into memory, filtering, then repeating, 
+`cohort_enforce_opt_out()` looks up each patient in `Demographics`. By default it
+also removes restricted ("break the glass") records; pass
+`remove_restricted = FALSE` to keep them. The count is of procedures, so a
+patient with several operations is counted once for each.
 
+## Seeing who was removed
 
+Set `diagnostics = TRUE` to get both halves back as a list: the procedures kept
+(`included`) and the procedures removed (`excluded`). This is the quickest way to
+check that a criterion does what you expect. Here, the dates are complete but in
+the wrong order:
+
+```{r}
+check <- Procedures %>%
+  cohort_enforce_dates_complete(add_to_eligability_criteria = FALSE) %>%
+  cohort_enforce_dates_ordered(diagnostics = TRUE,
+                               add_to_eligability_criteria = FALSE)
+
+check$excluded %>%
+  select(case_id, admission_date, operation_date, discharge_date) %>%
+  head(3) %>%
+  collect()
+```
+
+# Selecting procedures by OPCS code
+
+`cohort_procedure_codes()` keeps procedures with any of the `include_OPCS` codes
+and then removes procedures with any of the `exclude_OPCS` codes. It searches
+**every** code recorded for the procedure, not only the primary one.
+
+```{r}
+reset_eligibility()
+
+tonsillectomy <- cohort_complete_admissions(Procedures) %>%
+  cohort_procedure_codes(cohort_name = "Tonsillectomy",
+                         include_OPCS = c("F34", "F35"),
+                         exclude_OPCS = "E20",
+                         verbose = FALSE)
+
+tonsillectomy %>%
+  select(case_id, combined_coded_opcs_procedures, cohort_name) %>%
+  head(3) %>%
+  collect()
+```
+
+Things to know about the codes:
+
+- **3- or 5-character codes.** A 3-character code such as `"F34"` also matches
+  every 4-digit code under it (`F34.1`, `F34.2` …). Use the full code, such as
+  `"F34.7"`, to match one procedure only.
+- **The format is checked.** Codes must start with a capital letter, then two
+  digits, then optionally a full stop and one digit. `"F3"` must be written
+  `"F03"`, and several codes go in a vector (`c("F34", "F35")`), not one string.
+  An invalid code stops with an error explaining what is wrong.
+- **`cohort_name` adds a column** with that label to every row. Set it when you
+  plan to combine cohorts (below), and set it on all of them, or the tables
+  won't have the same columns.
+- **Uncoded procedures are removed first** (`enforce_coded = TRUE`), because they
+  can't match any code.
+
+# Combining cohorts
+
+Studies often compare groups. The tonsillectomy example compares three
+mutually exclusive groups: tonsillectomy alone, adenoidectomy alone, and both.
+
+`include_OPCS` keeps procedures with **any** of its codes, so "both" is built
+by including all three codes and then removing the procedures already in the
+other two groups. Only the first call adds to the eligibility table, so the
+report describes the main cohort rather than every helper query.
+
+```{r}
+reset_eligibility()
+
+base <- cohort_complete_admissions(Procedures)
+
+# Every other code in OPCS chapter F (mouth), so each group is that operation only
+rest_of_chapter <- c(paste0("F0", 1:9), paste0("F", 10:33), paste0("F", 36:99))
+
+tonsil_only <- base %>%
+  cohort_procedure_codes(cohort_name = "Tonsillectomy",
+                         include_OPCS = c("F34", "F35"),
+                         exclude_OPCS = c("E20", rest_of_chapter),
+                         verbose = FALSE) %>%
+  collect()
+
+adenoid_only <- base %>%
+  cohort_procedure_codes(cohort_name = "Adenoidectomy",
+                         include_OPCS = "E20",
+                         exclude_OPCS = c("F34", "F35", rest_of_chapter),
+                         add_to_eligability_criteria = FALSE,
+                         verbose = FALSE) %>%
+  collect()
+
+both <- base %>%
+  cohort_procedure_codes(cohort_name = "Adenotonsillectomy",
+                         include_OPCS = c("F34", "F35", "E20"),
+                         exclude_OPCS = rest_of_chapter,
+                         add_to_eligability_criteria = FALSE,
+                         verbose = FALSE) %>%
+  collect() %>%
+  filter(!case_id %in% c(tonsil_only$case_id, adenoid_only$case_id))
+
+ent_cohort <- bind_rows(tonsil_only, adenoid_only, both) %>%
+  mutate(cohort_name = factor(cohort_name,
+                              levels = c("Tonsillectomy", "Adenoidectomy", "Adenotonsillectomy")))
+
+count(ent_cohort, cohort_name, .drop = FALSE)
+```
+
+Random synthetic codes rarely include both operations without another chapter F
+code, so the Adenotonsillectomy group is empty here. On real data it isn't.
+
+Collecting each group once (`collect()`) before combining them means the
+`Procedures` query runs three times, not once per later step.
+
+## Flagging a sub-group instead of filtering
+
+Sometimes a code describes *how* an operation was done rather than which
+operation it was. To compare surgical technique, keep the cohort and add a new variable. 
+Run `cohort_procedure_codes()` for the technique codes and test membership with
+`%in%`:
+
+```{r}
+coblation <- base %>%
+  cohort_procedure_codes(include_OPCS = c("Y10.1", "F34.7", "F35.2"),
+                         add_to_eligability_criteria = FALSE,
+                         verbose = FALSE) %>%
+  collect()
+
+ent_cohort <- ent_cohort %>%
+  mutate(coblation = case_id %in% coblation$case_id)
+
+count(ent_cohort, cohort_name, coblation)
+```
+
+# Reporting your cohort
+
+Each function adds a row to `eligibility_criteria`, a data frame in your session,
+describing the criterion and how many procedures it affected.
+
+```{r}
+eligibility_criteria %>%
+  as_tibble() %>%
+  select(type, text, n_prior, n_filtered)
+```
+
+| Column | Meaning |
+|---|---|
+| `type` | `Inclusion` or `Exclusion` |
+| `text` | A plain-English description, ready for a methods section |
+| `function_name` | The function that applied it |
+| `function_filter` | The dplyr code it ran |
+| `n_prior` | Procedures before the criterion |
+| `n_filtered` | Procedures removed by the criterion |
+
+> **Known issue:** the `cohort_procedure_codes()` rows currently record the
+> number of procedures *remaining* in `n_filtered`, not the number removed
+> ([#93](https://github.com/SAFEHR-data/IMPACTfunctions/issues/93)). Use
+> `n_prior` from the following row until it is fixed.
+
+Some tips:
+
+- **Start from an empty table.** The table builds up across your whole session,
+  so running a cohort chunk twice records its criteria twice, and you'll see a
+  warning about duplicate criteria. Remove it with `rm(eligibility_criteria)` and
+  rerun your cohort code from the top.
+- **Leave helper queries out.** Pass `add_to_eligability_criteria = FALSE` to
+  steps that aren't part of the cohort definition, as in the flagging example
+  above.
+- **Use `verbose = TRUE`** while building a cohort, to see the count removed at
+  each step as it runs.
+
+# Speed
+
+Each table is a lazy Arrow query: filters build up, and data is only read when
+something asks for a result. Each cohort function asks for a row count (to record
+it in `eligibility_criteria`), which re-runs every earlier step. Long chains on a
+large extract can therefore be slow. Three things help:
+
+- **Put the narrowest criterion first.** For example, select OPCS codes before
+  applying broad completeness checks, so later steps work on fewer rows.
+- **`collect()` the finished cohort once** and keep the data frame, rather than
+  passing the lazy query into many feature functions.
+- **Pass `add_to_eligability_criteria = FALSE` and `verbose = FALSE`** to steps
+  you don't need to report.
+
+Ways to make the functions themselves faster are discussed in
+[#83](https://github.com/SAFEHR-data/IMPACTfunctions/issues/83).
+
+# Next steps
+
+With a cohort in hand, see [Extracting features](extracting_features.html) to add
+medications and flowsheet measurements to it.
