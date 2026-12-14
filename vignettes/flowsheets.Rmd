@@ -1,0 +1,239 @@
+---
+title: "Flowsheets"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Flowsheets}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup, message = FALSE}
+library(IMPACTfunctions)
+library(arrow)
+library(dplyr)
+```
+
+```{r, include = FALSE}
+synth_data <- load_synthetic_dataset()
+attach_dataset(synth_data)
+rm(synth_data)
+```
+
+Flowsheets hold the measurements recorded during a stay: pain scores, heart rate,
+blood pressure, line insertions and much more. Each row is one value for one
+question at one time. This article shows how to turn them into features for a
+cohort, such as "median pain score in the 24 hours after surgery".
+
+The steps mirror the [Medications](medications.html) article: **search** for the
+exact question, **filter** it for your cohort and time window, then
+**calculate** one value per admission.
+
+```{r}
+cohort <- cohort_complete_admissions(Procedures, add_to_eligability_criteria = FALSE) %>%
+  collect()
+
+nrow(cohort)
+```
+
+> **About the synthetic data.** Its measurement times are mostly unrelated to
+> the operation, so time windows around surgery catch only a few readings. These
+> examples use every complete admission, rather than one procedure, so the
+> windows still return something.
+
+# Where flowsheets live
+
+| Table | Holds |
+|---|---|
+| `Measurements` | Values entered by staff, such as pain scores and observations |
+| `DeviceMeasurements` | Values recorded automatically by monitors and anaesthetic machines (IMPACT extracts from 20261112 onwards) |
+
+All three functions default to `Measurements`. Pass the other table as
+`flowsheet = DeviceMeasurements` to use it. The synthetic data only has
+`Measurements`.
+
+# 1. Finding the question
+
+A measurement can be recorded under several question names, and one name can map
+to more than one Epic flowsheet row ID. `search_flowsheet_name()` searches both
+and counts the rows for each pair.
+
+```{r}
+search_flowsheet_name("pain")
+```
+
+The search ignores case and matches part of a name. You can also search by Epic
+row ID, which is the most precise way to name a question:
+
+```{r}
+search_flowsheet_name("50000000", verbose = FALSE)
+```
+
+A **strict search** shows exactly what `filter_flowsheet_data()` will match:
+exact strings in one named column.
+
+```{r}
+search_flowsheet_name("Verbal pain score - at rest",
+                      search_column = "flowsheet_question_name",
+                      strict_search = TRUE,
+                      verbose = FALSE)
+```
+
+> Since 0.2.0.9000 the search string comes first: `search_flowsheet_name(string,
+> flowsheet)`. Code written for 0.2.0 that passed the table first needs updating.
+
+# 2. Filtering: `filter_flowsheet_data()`
+
+`filter_flowsheet_data()` keeps rows for the question(s) in `search_string`, for
+admissions in `dataset`, in the time window you choose.
+
+```{r}
+pain <- filter_flowsheet_data(cohort,
+                              search_string = "Verbal pain score - at rest",
+                              search_column = "flowsheet_question_name",
+                              verbose = FALSE)
+
+pain %>%
+  select(admission_csn, flowsheet_question_name, value, recorded_date) %>%
+  head(3) %>%
+  collect()
+```
+
+Like `filter_medication()`, it checks the name with a soft and a strict search
+first and stops with an error if it isn't found. Several questions can be given
+as a vector, and `search_string = NULL` returns every question. To filter by Epic
+row ID, use `search_column = "flowsheet_row_epic_id"`.
+
+## Time windows
+
+| `timeframe` | Keeps values recorded between |
+|---|---|
+| `"whole_flowsheet"` (default) | Any time in the admission |
+| `"pre_op"` | Admission and the operation |
+| `"post_op"` | The operation and discharge |
+| `"custom"` | `t0` and `t1`, or `t0` and `t0 + t_int` |
+
+`t0` and `t1` are the names of date-time columns in `dataset`, and `t_int` is a
+lubridate duration.
+
+```{r}
+# Pain scores in the 24 hours after surgery
+pain_24h <- filter_flowsheet_data(cohort,
+                                  search_string = "Verbal pain score - at rest",
+                                  timeframe = "custom",
+                                  t0 = "operation_date",
+                                  t_int = lubridate::hours(24),
+                                  verbose = FALSE)
+
+# Heart rate from surgery until discharge
+pulse_post_op <- filter_flowsheet_data(cohort,
+                                       search_string = "Pulse",
+                                       timeframe = "post_op",
+                                       verbose = FALSE)
+```
+
+The time window is matched to each flowsheet row on `admission_csn` by default.
+If your cohort has more than one procedure in an admission, the match is
+ambiguous: the function warns, and you can set `timeframe_csn` to
+`"anaesthesia_csn"` or `"operation_csn"` instead.
+
+# 3. Calculating: `calculate_flowsheet_feature()`
+
+```{r}
+cohort <- calculate_flowsheet_feature(cohort,
+                                      flowsheet = pain_24h,
+                                      format = "joined",
+                                      feature = "median_values",
+                                      feature_name = "pain_rest_24h_median",
+                                      verbose = FALSE)
+
+cohort %>%
+  filter(!is.na(pain_rest_24h_median)) %>%
+  select(admission_csn, pain_rest_24h_median) %>%
+  head(3)
+```
+
+| `feature` | Returns |
+|---|---|
+| `"binary"` | `TRUE` if the admission has at least one value |
+| `"count_of_values"` | The number of values |
+| `"sum_values"` | The sum |
+| `"mean_values"` | The mean |
+| `"median_values"` | The median |
+| `"list_values"` | Every value, joined into one string separated by `"|"` |
+
+The sum, mean and median convert `value` to a number first, because some
+flowsheets store numbers as text. Values that aren't numbers, such as `"120/80"`
+for blood pressure, become `NA`.
+
+`format = "joined"` adds the feature as a column on `dataset`, and
+`format = "table"` returns just the link column and the feature:
+
+```{r}
+calculate_flowsheet_feature(cohort,
+                            flowsheet = pulse_post_op,
+                            format = "table",
+                            feature = "list_values",
+                            feature_name = "pulse_post_op",
+                            verbose = FALSE) %>%
+  head(3)
+```
+
+`list_values` is useful for checking what a feature is built from. Split it again
+with `strsplit(x, "|", fixed = TRUE)`.
+
+## One question at a time
+
+Adding or averaging values from different questions is rarely meaningful: a pain
+score at rest and one on movement are different measurements, and heart rate and
+blood pressure aren't even on the same scale. So the function stops if the
+filtered rows contain more than one Epic row ID:
+
+```{r, error = TRUE}
+both_pain <- filter_flowsheet_data(cohort,
+                                   search_string = c("Verbal pain score - at rest",
+                                                     "Verbal pain score - on movement"),
+                                   verbose = FALSE)
+
+calculate_flowsheet_feature(cohort,
+                            flowsheet = both_pain,
+                            format = "table",
+                            feature = "mean_values",
+                            feature_name = "pain_mean",
+                            verbose = FALSE)
+```
+
+If you do mean to pool them, say so with `override_flowsheet_check = TRUE`:
+
+```{r}
+calculate_flowsheet_feature(cohort,
+                            flowsheet = both_pain,
+                            format = "table",
+                            feature = "count_of_values",
+                            feature_name = "pain_scores_recorded",
+                            override_flowsheet_check = TRUE,
+                            verbose = FALSE) %>%
+  head(3)
+```
+
+If the filtered flowsheet has no rows at all, the function warns and every
+admission gets `FALSE`, `0` or `NA`. Check the search and time window if you
+weren't expecting that.
+
+## Choosing the link column
+
+Features are matched back to the cohort on `link_column`: `"admission_csn"`
+(default), `"anaesthesia_csn"` or `"operation_csn"`. It must be unique in
+`dataset`.
+
+# Next steps
+
+- [Medications](medications.html): medication administrations from the MAR.
+- [Patient-controlled analgesia](PCA_data.html): PCA use, reconstructed from
+  flowsheets.
