@@ -1,14 +1,4 @@
-
-# IMPACTfunctions 0.2.1
-
-* The repository moved from `SAFEHR-data/IMPACTfunctions` to
-  `DW10/IMPACTfunctions`. Install with
-  `pak::pkg_install("DW10/IMPACTfunctions")`. The `github_url` and
-  `github_url_issues` datasets, the issue links in error messages and the
-  documentation now point to the new location. Old links redirect.
-
-# IMPACTfunctions 0.2.0.9001
-
+# IMPACTfunctions 0.2.1.9000
 
 ## Breaking changes
 
@@ -87,6 +77,14 @@
 
 * `search_drug_names()` errors on an invalid `search_column` and requires a
   single column for strict search.
+
+# IMPACTfunctions 0.2.1
+
+* The repository moved from `SAFEHR-data/IMPACTfunctions` to
+  `DW10/IMPACTfunctions`. Install with
+  `pak::pkg_install("DW10/IMPACTfunctions")`. The `github_url` and
+  `github_url_issues` datasets, the issue links in error messages and the
+  documentation now point to the new location. Old links redirect.
 
 # IMPACTfunctions 0.2.0
 
