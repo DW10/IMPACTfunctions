@@ -1,8 +1,8 @@
 ---
-title: "pca_data"
+title: "Patient-controlled analgesia (PCA) data"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{pca_data}
+  %\VignetteIndexEntry{Patient-controlled analgesia (PCA) data}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
