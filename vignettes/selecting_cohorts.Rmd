@@ -268,7 +268,7 @@ Collecting each group once (`collect()`) before combining them means the
 ## Flagging a sub-group instead of filtering
 
 Sometimes a code describes *how* an operation was done rather than which
-operation it was. To compare surgical technique, keep the cohort and add a flag.
+operation it was. To compare surgical technique, keep the cohort and add a new variable. 
 Run `cohort_procedure_codes()` for the technique codes and test membership with
 `%in%`:
 
