@@ -11,6 +11,7 @@ Never commit real patient data, or a path that reveals where it lives.
 
 - Branch from `dev` and open your pull request against `dev`. `main` only receives release merges.
 - Add a bullet to the top section of `NEWS.md` describing any user-facing change.
+- Create or update the relevant vignette when you add a function or change what one does (see [Vignettes](#vignettes)).
 - Run `devtools::document()`, `devtools::test()` and `devtools::check()` before opening the PR. CI runs `R CMD check` on R release and R oldrel.
 - Pull requests into `main` get a Netlify preview of the pkgdown site.
 
@@ -53,7 +54,22 @@ IMPACTFUNCTIONS_LOCAL_DATA_PATH=/path/to/a/real/IMPACT/extract
 
 Never commit real patient data, or a path that reveals where it lives, to the repository.
 
+# Vignettes
 
+The vignettes in `vignettes/` are the articles on the pkgdown site. They are how most users learn the package, so keep them in step with the code.
+
+**When you add a function or change what one does, create or update the relevant vignette in the same pull request.** That includes new arguments, new options (such as a new `feature` type), changed defaults, renamed functions and changed output columns.
+
+- **Changed function:** find the vignettes that use it (search `vignettes/` for its name) and update the examples and the text around them.
+- **New function in an existing family:** add it to that family's vignette, and to the function-family table in `vignettes/IMPACTfunctions.Rmd` (Get started).
+- **New family or a new kind of data:** write a new vignette. Add it to `articles:` in `_pkgdown.yml`, link it from Get started, and point to it from the function's help page with `@seealso vignette("<name>")`.
+- **Renamed or removed vignette:** add a `redirects:` entry in `_pkgdown.yml` so old links still work.
+
+Writing them:
+
+- Use the synthetic dataset (`load_synthetic_dataset()`), so every vignette builds in CI without real data.
+- If the synthetic data can't support an example yet, set `eval = FALSE` on that chunk, explain why in the text and link the issue that tracks adding the data. Never fake output.
+- Check the build with `devtools::build_vignettes()` or `pkgdown::build_articles()`. `devtools::check()` also builds them.
 
 # Updating the dictionaries
 
