@@ -39,7 +39,7 @@ To resolve the error you should follow the following steps:
 4. When the dictionary is updated, install the latest version of the package and then rerun the function.
 
 
-> Maintainers: the steps for updating the dictionary are in [CONTRIBUTING.md](https://github.com/SAFEHR-data/IMPACTfunctions/blob/main/.github/CONTRIBUTING.md#updating-the-dictionaries).
+> Maintainers: the steps for updating the dictionary are in [CONTRIBUTING.md](https://github.com/DW10/IMPACTfunctions/blob/main/.github/CONTRIBUTING.md#updating-the-dictionaries).
 
 ## ERROR MESSAGE: object 'dictionary_IMPACT_schema' not found
 
@@ -69,4 +69,4 @@ remotes::install_github("DW10/IMPACTfunctions", force=TRUE,
 
 ## Running tests and contributing
 
-See [CONTRIBUTING.md](https://github.com/SAFEHR-data/IMPACTfunctions/blob/main/.github/CONTRIBUTING.md) for how to run and add tests, the branch workflow and how to update the dictionaries.
+See [CONTRIBUTING.md](https://github.com/DW10/IMPACTfunctions/blob/main/.github/CONTRIBUTING.md) for how to run and add tests, the branch workflow and how to update the dictionaries.

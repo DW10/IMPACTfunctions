@@ -37,7 +37,7 @@ dataset from start to finish.
 # Installation
 
 ```{r, eval = FALSE}
-pak::pkg_install("SAFEHR-data/IMPACTfunctions", upgrade = TRUE)
+pak::pkg_install("DW10/IMPACTfunctions", upgrade = TRUE)
 ```
 
 > 🔒 **On UCLH RStudio Server?** The network proxy can block the download. See

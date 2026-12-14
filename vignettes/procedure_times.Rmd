@@ -17,7 +17,7 @@ knitr::opts_chunk$set(
 
 > **This article is shown without output.** The synthetic dataset doesn't include
 > the `Phases` table yet
-> ([#91](https://github.com/SAFEHR-data/IMPACTfunctions/issues/91)), so the code
+> ([#91](https://github.com/DW10/IMPACTfunctions/issues/91)), so the code
 > can't run here. It runs as written on a real IMPACT extract.
 
 ```{r setup}

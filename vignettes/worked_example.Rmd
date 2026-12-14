@@ -129,7 +129,7 @@ study <- study %>% mutate(coblation = case_id %in% coblation$case_id)
 
 The eligibility table records every step, ready for a CONSORT diagram. The
 `cohort_procedure_codes()` rows show procedures remaining rather than removed
-until [#93](https://github.com/SAFEHR-data/IMPACTfunctions/issues/93) is fixed.
+until [#93](https://github.com/DW10/IMPACTfunctions/issues/93) is fixed.
 
 ```{r}
 eligibility_criteria %>%
@@ -154,7 +154,7 @@ study %>% summarise(n = n(), median_age = median(age), adults = sum(adult))
 The study grouped ethnicity into the five ONS categories with
 `recode_ethnicity()`. This is shown without output: the synthetic `Demographics`
 uses different ethnicity labels from the ones the function expects
-([#97](https://github.com/SAFEHR-data/IMPACTfunctions/issues/97)).
+([#97](https://github.com/DW10/IMPACTfunctions/issues/97)).
 
 ```{r, eval = FALSE}
 study <- study %>% mutate(ethnicity_5 = recode_ethnicity(ethnicity))
@@ -190,7 +190,7 @@ calculate each feature from that subset.
 
 This section is shown without output: the synthetic MAR doesn't yet record where
 each dose was given, which `mar_source` needs
-([#91](https://github.com/SAFEHR-data/IMPACTfunctions/issues/91)).
+([#91](https://github.com/DW10/IMPACTfunctions/issues/91)).
 
 ```{r, eval = FALSE}
 theatre_drugs <- c("paracetamol", "diclofenac sodium", "dexamethasone",
@@ -317,7 +317,7 @@ warning on real data, check the search string and the window.
 `calculate_procedure_times()` reconciles the theatre time stamps in the `Phases`
 table into one start and one end time per anaesthetic. This section is shown
 without output, because the synthetic data has no `Phases` table yet
-([#91](https://github.com/SAFEHR-data/IMPACTfunctions/issues/91)).
+([#91](https://github.com/DW10/IMPACTfunctions/issues/91)).
 
 ```{r, eval = FALSE}
 times <- calculate_procedure_times(study,
@@ -362,9 +362,9 @@ yet. Until it does, you can query the tables directly with dplyr.
 
 | Feature | Used in the study for | Issue |
 |---|---|---|
-| History of chronic pain, opioid dependence, sleep apnoea (ICD-10 codes) | Confounders | [#85](https://github.com/SAFEHR-data/IMPACTfunctions/issues/85) |
-| Height and weight | Doses per kg | [#86](https://github.com/SAFEHR-data/IMPACTfunctions/issues/86) |
-| Opioids on discharge, and before admission | New opioid prescriptions on discharge | [#87](https://github.com/SAFEHR-data/IMPACTfunctions/issues/87) |
-| ED visits within 7, 14 and 30 days | Complications after discharge | [#88](https://github.com/SAFEHR-data/IMPACTfunctions/issues/88) |
-| Death within 90 days and 1 year | Safety outcome | [#89](https://github.com/SAFEHR-data/IMPACTfunctions/issues/89) |
-| Return to theatre within 7, 14 and 30 days | Bleeding after tonsillectomy | [#90](https://github.com/SAFEHR-data/IMPACTfunctions/issues/90) |
+| History of chronic pain, opioid dependence, sleep apnoea (ICD-10 codes) | Confounders | [#85](https://github.com/DW10/IMPACTfunctions/issues/85) |
+| Height and weight | Doses per kg | [#86](https://github.com/DW10/IMPACTfunctions/issues/86) |
+| Opioids on discharge, and before admission | New opioid prescriptions on discharge | [#87](https://github.com/DW10/IMPACTfunctions/issues/87) |
+| ED visits within 7, 14 and 30 days | Complications after discharge | [#88](https://github.com/DW10/IMPACTfunctions/issues/88) |
+| Death within 90 days and 1 year | Safety outcome | [#89](https://github.com/DW10/IMPACTfunctions/issues/89) |
+| Return to theatre within 7, 14 and 30 days | Bleeding after tonsillectomy | [#90](https://github.com/DW10/IMPACTfunctions/issues/90) |

@@ -307,7 +307,7 @@ eligibility_criteria %>%
 
 > **Known issue:** the `cohort_procedure_codes()` rows currently record the
 > number of procedures *remaining* in `n_filtered`, not the number removed
-> ([#93](https://github.com/SAFEHR-data/IMPACTfunctions/issues/93)). Use
+> ([#93](https://github.com/DW10/IMPACTfunctions/issues/93)). Use
 > `n_prior` from the following row until it is fixed.
 
 Some tips:
@@ -337,7 +337,7 @@ large extract can therefore be slow. Three things help:
   you don't need to report.
 
 Ways to make the functions themselves faster are discussed in
-[#83](https://github.com/SAFEHR-data/IMPACTfunctions/issues/83).
+[#83](https://github.com/DW10/IMPACTfunctions/issues/83).
 
 # Next steps
 

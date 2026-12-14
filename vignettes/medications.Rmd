@@ -295,7 +295,7 @@ Before summing, the function checks that the doses can be added up:
   responsible.
 - **Results.** A warning says if no patient has a positive or summed result.
   (In this version it can also appear when some patients do; see
-  [#95](https://github.com/SAFEHR-data/IMPACTfunctions/issues/95).)
+  [#95](https://github.com/DW10/IMPACTfunctions/issues/95).)
 - **Admissions with no MAR rows.** A warning says how many cohort admissions had
   no matching MAR rows. These get `FALSE` or `NA`, which may be a real absence or
   a mismatched link column.
@@ -339,7 +339,7 @@ Features are matched back to the cohort on `link_column`: `"admission_csn"`
 
 > This section is shown without output: the synthetic MAR doesn't yet record where
 > each dose was given, so `mar_source` can't be used with it
-> ([#91](https://github.com/SAFEHR-data/IMPACTfunctions/issues/91)).
+> ([#91](https://github.com/DW10/IMPACTfunctions/issues/91)).
 
 Drugs given in theatre are on the anaesthetic and operation MARs. Filter them
 once for every drug you need, then calculate each feature from that subset. One

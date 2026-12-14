@@ -24,71 +24,13 @@ dictionaries so that analyses are consistent between users and datasets.
 ## Installation
 
 ``` r
-<<<<<<< HEAD
-# Install package from github:
-remotes::install_github("DW10/IMPACTfunctions", force=TRUE,
-                        auth_token = gitcreds::gitcreds_get()$password)
-```
-
-> 🔒 **On UCLH RStudio Server?** The UCLH network proxy can block the
-> download above. See [Installing packages from GitHub on RStudio
-> Server](https://uclh.slab.com/posts/installing-packages-from-git-hub-on-r-studio-server-b9mpm526)
-> (internal SLAB wiki, UCLH network only) for the extra proxy code
-> needed.
-
-## Functionality and dependancy
-
-| Feature | Functions | Documentation and vignette | Synthetic data | Unit test | Clinically validated |
-|----|----|----|----|----|----|
-| Subsetting by surgical procedure | `cohort_procedure_coded()` | ✔️ and ✔️ | ✔️ | ❌ | 🔄 in progress |
-| Medication administrations | `search_drug_names`, `extract_medication()` and `calculate_medication_feature()` | ✔️ and ✔️ | ✔️ | ❌ |  |
-| PCA data | `pca_clean_data()` and `pca_hourly_administration()` | ✔️ and 🔜 (drafted, need synth data) | ❌ | ❌ |  |
-| Flowsheet data (pain, obs, etc…) | `search_flowsheet_name()`, `extract_flowsheet_data()` and `calculate_flowsheet_feature()` | ✔️ and 🔜 (Drafted in Med admin section) | ✔️ | ❌ |  |
-
-Features in Package version: 0.2.1 \| Package compatible with IMPACT
-dataset up to `2021112`
-
-### Future features
-
-The dataset also contains the following datapoints:
-
-- Blood transfusion administration data
-- Dispensed medication to establish the discharge medications
-- Medication prescriptions to understand the prescribing intention
-  behind meds administration
-- Imaging including the scan type, date and reports and radiologist
-- Bloods including pre-admission/pre-assessment bloods
-- Lines, drains and airways with LDA details, in/out times and
-  flow/volumes
-- Observations - Similar to measurements but what is observed.
-- The anaesthetic and operating room timepoints
-- Operation notes as free text
-- List of the members of staff involved in each case
-- Patient movements though the hospital with their bedspace at each
-  timepoint.
-
-## FAQ and error troubleshooting
-
-See the [FAQ
-page](https://impactfunctions.dylanwhitaker.co.uk/articles/FAQ.html) (or
-the [source](https://github.com/DW10/IMPACTfunctions)) for tips on the
-troubleshooting and explaining common errors. Leave a github issue with
-any more complex issues.
-
-## Contributing
-
-We welcome the help to contribute, see the [SLAB
-article](https://uclh.slab.com/posts/how-to-contribute-to-an-r-package-kkfuh997?shr=a5jb3q7t0av7r0z9e22b36l5)
-on how to add functions.
-=======
-pak::pkg_install("SAFEHR-data/IMPACTfunctions", upgrade = TRUE)
+pak::pkg_install("DW10/IMPACTfunctions", upgrade = TRUE)
 ```
 
 > 🔒 **On UCLH RStudio Server?** The network proxy can block the
 > download. See [Installing the package on RStudio
 > Server](https://impactfunctions.dylanwhitaker.co.uk/articles/FAQ.html#installing-the-package-on-rstudio-server-uclh-network)
 > in the FAQ.
->>>>>>> d43e5b8 (Docs: Get started page, slimmer README, grouped pkgdown, CONTRIBUTING (#79))
 
 ## Example
 
@@ -140,7 +82,7 @@ Package version 0.2.0.9000, tested against the IMPACT extract dated
 
 Bug reports and pull requests are welcome. See
 [CONTRIBUTING.md](.github/CONTRIBUTING.md), or open an
-[issue](https://github.com/SAFEHR-data/IMPACTfunctions/issues).
+[issue](https://github.com/DW10/IMPACTfunctions/issues).
 
 ## Acknowledgments
 
