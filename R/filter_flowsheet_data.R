@@ -81,6 +81,7 @@ filter_flowsheet_data <- function(
   if (missing(timeframe)) {
     if (verbose) cli::cli_alert_success("No timeframe provided, searching whole flowsheet per encounter.")
     timeframe <- "whole_flowsheet"
+    timeframe_df <- NA
   } else if (timeframe == "whole_flowsheet") {
     if (verbose) cli::cli_alert_success("{.arg timeframe} set to {.val {timeframe}}, searching whole flowsheet per encounter.")
     timeframe_df <- NA
@@ -117,7 +118,7 @@ filter_flowsheet_data <- function(
       timeframe_df <- dataset %>%
         select(all_of(timeframe_csn), t0 = all_of(t0), t1 = all_of(t1))
     } else {
-      cli::cli_abort("Unexpected state in timeframe logic. Please {.href [open an issue](https://github.com/SAFEHR-data/IMPACTfunctions/issues)}.")
+      cli::cli_abort("Unexpected state in timeframe logic. Please {.href [open an issue](https://github.com/DW10/IMPACTfunctions/issues)}.")
     }
   } else {
     cli::cli_abort("Incorrect value for {.arg timeframe}. See {.code ?extract_flowsheet_data}.")
@@ -129,15 +130,15 @@ filter_flowsheet_data <- function(
 
   if (check_search) {
     if (verbose) cli::cli_h2("Checking search terms")
-    name_check_soft <- search_flowsheet_name(flowsheet, search_string, verbose = FALSE)
+    name_check_soft <- search_flowsheet_name(string = search_string, flowsheet = flowsheet, verbose = FALSE)
     if (sum(name_check_soft$rows) < 1) {
       cli::cli_abort("{.arg search_string} ({.val {search_string}}) not found. Check spelling with {.fun search_flowsheet_name}.")
     } else {
       if (verbose) cli::cli_alert_success("The following flowsheets where found: {.val {search_string}}")
     }
 
-    name_check_strict <- search_flowsheet_name(flowsheet,
-                                               search_string,
+    name_check_strict <- search_flowsheet_name(string = search_string,
+                                               flowsheet = flowsheet,
                                                search_column = search_column,
                                                strict_search = TRUE,
                                                verbose = FALSE
@@ -175,10 +176,10 @@ filter_flowsheet_data <- function(
     NULL
     # This is a bit of a bodge but when the datatype of the measuremtns sheet is fixed this whole section can be removed
     if (typeof(subset %>% pull(anaesthesia_csn)) != typeof(timeframe_df %>% pull(anaesthesia_csn))) {
-      cli::cli_alert_danger("KNOWN BUG: {.val anaesthesia_csn} in Measurements is {.val int32} rather than {.val double}. Coercing to match. See {.href [github issue for more info](https://github.com/SAFEHR-data/IMPACTfunctions/issues/31)}")
+      cli::cli_alert_danger("KNOWN BUG: {.val anaesthesia_csn} in Measurements is {.val int32} rather than {.val double}. Coercing to match. See {.href [github issue for more info](https://github.com/DW10/IMPACTfunctions/issues/31)}")
       subset <- subset %>% mutate(anaesthesia_csn = as.double(anaesthesia_csn))
     } else {
-      cli::cli_alert_success("KNOWN BUG FIXED: Please close {.href [github issue](https://github.com/SAFEHR-data/IMPACTfunctions/issues/31)}")
+      cli::cli_alert_success("KNOWN BUG FIXED: Please close {.href [github issue](https://github.com/DW10/IMPACTfunctions/issues/31)}")
     }
 
   }

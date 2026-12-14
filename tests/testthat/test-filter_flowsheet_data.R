@@ -1,22 +1,11 @@
 # Tests for filter_flowsheet_data() in R/filter_flowsheet_data.R.
 
-test_that("filter_flowsheet_data() KNOWN ISSUE: calling without an explicit timeframe crashes", {
-  # When `timeframe` is left at its default (not supplied), the function's
-  # `if (missing(timeframe)) { timeframe <- "whole_flowsheet" } else if
-  # (timeframe == "whole_flowsheet") { timeframe_df <- NA } else if ...`
-  # chain means the branch that sets `timeframe_df <- NA` is only reached
-  # via the *second* condition - which is skipped once the first
-  # (`missing(timeframe)`) branch has already matched. So `timeframe_df` is
-  # never assigned, and the function crashes later with "object
-  # 'timeframe_df' not found" - on the exact call shape shown in the
-  # function's own @examples (no `timeframe` argument at all). Passing
-  # `timeframe = "whole_flowsheet"` explicitly avoids this and is used in
-  # every other test in this file. This looks like a real regression worth
-  # a GitHub issue given it breaks the documented default usage.
-  expect_error(
-    filter_flowsheet_data(test_dataset, flowsheet = test_measurements, search_string = "Pulse", verbose = FALSE),
-    "timeframe_df"
-  )
+test_that("filter_flowsheet_data() without a timeframe searches the whole flowsheet", {
+  default <- filter_flowsheet_data(test_dataset, flowsheet = test_measurements, search_string = "Pulse", verbose = FALSE) %>% collect()
+  explicit <- filter_flowsheet_data(test_dataset, flowsheet = test_measurements, search_string = "Pulse", timeframe = "whole_flowsheet", verbose = FALSE) %>% collect()
+
+  expect_gt(nrow(default), 0)
+  expect_equal(nrow(default), nrow(explicit))
 })
 
 test_that("filter_flowsheet_data() whole_flowsheet returns all entries for the requested question, for patients in the dataset", {

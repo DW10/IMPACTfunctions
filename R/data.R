@@ -11,7 +11,7 @@
 #' We stroe this for helping with error messages
 #' @format ## `github_url` and `github_url_issues`
 #' A string of the URL.
-#' @source <https://github.com/SAFEHR-data/IMPACTfunctions>
+#' @source <https://github.com/DW10/IMPACTfunctions>
 "github_url"
 
 #' URL of the github repo
@@ -19,7 +19,7 @@
 #' We stroe this for helping with error messages
 #' @format ## `github_url` and `github_url_issues`
 #' A string of the URL.
-#' @source <https://github.com/SAFEHR-data/IMPACTfunctions>
+#' @source <https://github.com/DW10/IMPACTfunctions>
 "github_url_issues"
 
 

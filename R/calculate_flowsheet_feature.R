@@ -6,7 +6,9 @@
 #' @param dataset The dataset of patients of interest to return the feature against.
 #' @param flowsheet The subsetted flowsheet from the output of `extract_flowsheet_data()`.
 #' @param format The format to return: **"joined"** or **"table"**.
-#' @param feature The feature to extract: **"binary"**, **"sum_values"**, **"mean_values"**, **"count_of_values"**, **"list_values"**.
+#' @param feature The feature to extract: **"binary"**, **"sum_values"**, **"mean_values"**, **"median_values"**, **"count_of_values"**, **"list_values"**.
+#'   `"sum_values"`, `"mean_values"` and `"median_values"` coerce `value` to numeric first.
+#'   `"list_values"` returns each link_column's values as a single `"|"`-separated string.
 #' @param feature_name The name for the returned feature column.
 #' @param link_column The primary key to return against. Select from: `"admission_csn"`, `"anaesthesia_csn"`, `"operation_csn"`.
 #' @param override_flowsheet_check The function checks all flowsheets are the same before summing or averaging. Set to `TRUE` to override if you intent to calculate across multiple flowsheets.
@@ -74,9 +76,11 @@ calculate_flowsheet_feature <- function(dataset,
 
   # Flowsheet consistency check (skip for binary, count, list - units irrelevant)
 
-    flowsheets_present <- unique(flowsheet %>% select(flowsheet_row_epic_id) %>% collect())
+    flowsheets_present <- unique(flowsheet %>% pull(flowsheet_row_epic_id))
 
-    if (length(flowsheets_present) == 1) {
+    if (length(flowsheets_present) == 0) {
+      cli::cli_alert_warning("{.arg flowsheet} has no rows, so no admission will have a value. Check the search and {.arg timeframe} used in {.fn filter_flowsheet_data}.")
+    } else if (length(flowsheets_present) == 1) {
       if (verbose) cli::cli_alert_success("Single flowsheet extracted. EPIC ID: {.val {flowsheets_present}}.")
     } else if (override_flowsheet_check) {
       if (verbose) cli::cli_alert_warning("Flowsheet check overridden. Proceeding with {length(flowsheets_present)} EPIC IDs: {.val {flowsheets_present}}.")
@@ -99,15 +103,23 @@ calculate_flowsheet_feature <- function(dataset,
 
     result <- flowsheet %>%
       group_by(.data[[csn_vector_name]]) %>%
-      summarise(result = sum(value, na.rm = TRUE)) %>%
+      summarise(result = sum(as.numeric(value), na.rm = TRUE)) %>%
       collect()
 
   } else if (feature == "mean_values") {
 
     result <- flowsheet %>%
       group_by(.data[[csn_vector_name]]) %>%
-      summarise(result = mean(value, na.rm = TRUE)) %>%
+      summarise(result = mean(as.numeric(value), na.rm = TRUE)) %>%
       collect()
+
+  } else if (feature == "median_values") {
+
+    # Collected first: Arrow's median() is approximate.
+    result <- flowsheet %>%
+      collect() %>%
+      group_by(.data[[csn_vector_name]]) %>%
+      summarise(result = median(as.numeric(value), na.rm = TRUE), .groups = "drop")
 
   } else if (feature == "count_of_values") {
 
@@ -121,10 +133,10 @@ calculate_flowsheet_feature <- function(dataset,
     result <- flowsheet %>%
       collect() %>%
       group_by(.data[[csn_vector_name]]) %>%
-      summarise(result = list(value), .groups = "drop")
+      summarise(result = paste0(value, collapse = "|"), .groups = "drop")
 
   } else {
-    cli::cli_abort("{.arg feature} must be one of {.val binary}, {.val sum_values}, {.val mean_values}, {.val count_of_values}, or {.val list_values}.")
+    cli::cli_abort("{.arg feature} must be one of {.val binary}, {.val sum_values}, {.val mean_values}, {.val median_values}, {.val count_of_values}, or {.val list_values}.")
   }
 
   names(result) <- c(csn_vector_name, feature_name)

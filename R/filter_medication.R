@@ -208,7 +208,7 @@ filter_medication <- function(dataset,
     }else if(!is.na(t1)){
       timeframe_df <- dataset %>% select(.data[[joining_column]],  t0 = all_of(t0), t1 = all_of(t1))
     }else{
-      cli::cli_abort("Hmm, you should not have been able to trigger this error message. Please {.href [leave a issue on the github](https://github.com/SAFEHR-data/IMPACTfunctions/issues)} called: \"Check timeframe logic of extract_medications()\ \n \n ")
+      cli::cli_abort("Hmm, you should not have been able to trigger this error message. Please {.href [leave a issue on the github](https://github.com/DW10/IMPACTfunctions/issues)} called: \"Check timeframe logic of extract_medications()\ \n \n ")
       }
 
   }else{

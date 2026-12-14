@@ -5,7 +5,7 @@
 
 [![Lifecycle:
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
-[![R-CMD-check](https://github.com/SAFEHR-data/IMPACTfunctions/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/SAFEHR-data/IMPACTfunctions/actions/workflows/R-CMD-check.yaml)
+[![R-CMD-check](https://github.com/DW10/IMPACTfunctions/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/DW10/IMPACTfunctions/actions/workflows/R-CMD-check.yaml)
 [![License:
 MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -22,7 +22,7 @@ datasets.
 > **UNDER DEVELOPMENT** This pacakge is under active developement.
 > Features and functions may be updated and changed without warning and
 > there is no promise of backward compatability. Describing issues and
-> bugs is very helpful and part of our collobarative proccess to
+> bugs is very helpful and part of our collaborative proccess to
 > validate the pacakge and the dataset!
 
 ## Installation
@@ -32,14 +32,9 @@ You can install the development version of IMPACTfunctions from
 
 ``` r
 # Install package from github:
-remotes::install_github("SAFEHR-data/IMPACTfunctions", force=TRUE,
+remotes::install_github("DW10/IMPACTfunctions", force=TRUE,
                         auth_token = gitcreds::gitcreds_get()$password)
 ```
-
-> 🔒 **Private repo** The current development version of the package is
-> private. You will require a github PAT to the repo. Follow [this
-> guide](https://uclh.slab.com/posts/git-hub-integration-6s9bw63t) to
-> get one (internal SLAB wiki, UCLH network only).
 
 > 🔒 **On UCLH RStudio Server?** The UCLH network proxy can block the
 > download above. See [Installing packages from GitHub on RStudio
@@ -56,7 +51,8 @@ remotes::install_github("SAFEHR-data/IMPACTfunctions", force=TRUE,
 | PCA data | `pca_clean_data()` and `pca_hourly_administration()` | ✔️ and 🔜 (drafted, need synth data) | ❌ | ❌ |  |
 | Flowsheet data (pain, obs, etc…) | `search_flowsheet_name()`, `extract_flowsheet_data()` and `calculate_flowsheet_feature()` | ✔️ and 🔜 (Drafted in Med admin section) | ✔️ | ❌ |  |
 
-Features in Package version: 0.2.0 | Package compatible with
+Features in Package version: 0.2.1 \| Package compatible with IMPACT
+dataset up to `2021112`
 
 ### Future features
 
@@ -81,9 +77,9 @@ The dataset also contains the following datapoints:
 
 See the [FAQ
 page](https://impactfunctions.dylanwhitaker.co.uk/articles/FAQ.html) (or
-the [source](https://github.com/SAFEHR-data/IMPACTfunctions)) for tips
-on the troubleshooting and explaining common errors. Leave a github
-issue with any more complex issues.
+the [source](https://github.com/DW10/IMPACTfunctions)) for tips on the
+troubleshooting and explaining common errors. Leave a github issue with
+any more complex issues.
 
 ## Contributing
 
@@ -101,9 +97,9 @@ library(cli)
 library(dplyr)
 library(IMPACTfunctions)
 
-impact <- load_dataset(folder_path = "~/data/dwhitake/data/IMPACT/20260122",
-             prefix = "SCB_Periop_",
-             suffix ="_20260122.parquet",
+load_dataset(folder_path = "/IMPACT_data/20261112",
+             prefix = "Periop_",
+             suffix ="",
              verbose = TRUE)
 
 # Tables are available through the returned object ...
