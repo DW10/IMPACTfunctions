@@ -1,8 +1,8 @@
 ---
-title: "extracting_features"
+title: "Extracting features"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{extracting_features}
+  %\VignetteIndexEntry{Extracting features}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
