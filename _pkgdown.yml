@@ -25,6 +25,7 @@ articles:
 - title: Specialist data
   navbar: Specialist data
   contents:
+  - procedure_times
   - PCA_data
 - title: Help
   navbar: Help

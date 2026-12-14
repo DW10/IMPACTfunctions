@@ -11,102 +11,179 @@ vignette: >
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
-  eval = FALSE # Don't evalute the code blocks below as we do not have PCA data synthetic
+  eval = FALSE # The synthetic data has no PCA flowsheets, so nothing below is run
 )
 ```
 
-```{r echo=FALSE, eval=TRUE, message=FALSE}
-# Instead of librarying the package, we actually want to dynamically load_all
+> **This article is shown without output.** The synthetic dataset doesn't include
+> PCA flowsheet rows yet
+> ([#91](https://github.com/SAFEHR-data/IMPACTfunctions/issues/91)), so the code
+> can't run here. It runs as written on a real IMPACT extract.
+
+```{r setup}
 library(IMPACTfunctions)
-library(arrow)
 library(dplyr)
 ```
 
-```{r eval=TRUE, message=FALSE, echo=FALSE}
-#If you do not have a real dataset, load the synthetic dataset
-synth_data <- load_synthetic_dataset()
-attach_dataset(synth_data)
-rm(synth_data)
-```
+A patient-controlled analgesia (PCA) pump lets a patient give themselves a small
+dose of opioid by pressing a button, sometimes on top of a background infusion.
+The MAR records that a PCA was started, but not how much the patient actually
+used: nurses record that on flowsheets, usually once an hour. This article shows
+how to turn those flowsheets into hourly opioid totals that can be used like any
+other medication feature.
 
-```{r setup, eval=TRUE, echo=TRUE}
-library(IMPACTfunctions)
-library(arrow)
-library(dplyr)
-```
+# Why PCA data needs its own functions
 
-```{r cohort generation}
-#| echo: true
-#| output: false
+Several things make PCA flowsheets hard to use directly:
 
-c1 <- cohort_procedure_codes(Procedures,
-             cohort_name = "Hip, replacement",
-             include_OPCS = c("W37", "W38", "W39"),
-             exclude_OPCS = c("W40", "W41", "W42"))
+- **Three overlapping measurements.** Use may be recorded as milligrams given,
+  volume given, number of successful presses, or a mix, and they don't always
+  agree.
+- **Two documentation styles.** Some nurses record the amount given since the
+  last check (incremental). Others record the running total shown on the pump
+  (cumulative). Both appear on the same patient's chart, sometimes in the same
+  shift.
+- **Resets.** The pump's running total goes back to zero when the syringe is
+  changed or the pump is cleared.
+- **Duplicates and gaps.** Values may be recorded twice in an hour, or not at
+  all for several hours.
 
+The PCA functions handle these in three steps: **fetch** the flowsheet rows,
+**process** them into a best estimate of hourly use, and **check** the result.
 
-c1 <- collect(c1) %>% mutate(cohort = "Hip replacement")
-
-c2 <- cohort_procedure_codes(Procedures,
-             cohort_name = "Knee replacement",
-             include_OPCS = c("W40", "W41", "W42"),
-             exclude_OPCS = c("W37", "W38", "W39"))
-
-c2 <- collect(c2) %>% mutate(cohort = "Knee replacement")
-
-df <- rbind(c1, c2)
-
-```
-
-> NOTE: The PCA synthetic data is not avalible at presnet. The code blocks below do not run so produce no results. This code should work with a real dataset. 
-
-
-# How to use PCA (Patient Controlled Analgesia) functions. 
-
-PCA data is complicated. It is a medication that is marked as administrated on the MAR however the usage is tracked on flowsheets. 
-A PCA can be set up in Bolus mode (gives a dose when button is pressed) or is Infusion (gives a constant rate) or both. 
-There is significant challenges to collate the  data to understand how much PCA a patient has recived within the IMPACT dataset. 
-
-
-
-### Step 1: Gather PCA data
-
-This function will gather the key flowsheets from the master flowsheets table. It will also join on some key information about each type of PCA infusion from the `dictionary_flowsheet_pca`. 
-
-
+# Start with a cohort
 
 ```{r}
-# Synthesise a clean operational dataframe from raw PCA registries and EHR datasets
-
-pca_data <- extract_pca_data(dataset = df)
-
+cohort <- cohort_complete_admissions(Procedures) %>%
+  cohort_procedure_codes(cohort_name = "Hip replacement",
+                         include_OPCS = c("W37", "W38", "W39"),
+                         exclude_OPCS = c("W40", "W41", "W42")) %>%
+  collect()
 ```
 
+# 1. Fetch: `fetch_pca_data()`
 
-## Step 2: Proccess the data
-
-The next step is to condense the filter the pca data to get a "best estimate" of the mg consumed. The current function uses three flowsheet rows: `mg_given`, `volume_given` and `doses_given` and will unify and smooth the datapoints to produce a best estiamte. 
-
-The steps are as follows:
-
-1. De-duplicate any flowsheet that were recorded more than once per hour, taking the first value
-
-2. Convert the `volume_given` flowsheet into mg units using the `concentration` given in the dictionary
-
-3. Calculate the "positivity ratio" (number of values that increase compared to the previous) and find soft and hard resets (when the counts reduce to or near 0)
-
-4. Review each shift (from 7 till 7 twice a day) to establish how the nurses has documented that shift. They can be be classified as either a "incremental documenter" where they record the different from the previous value to the next or a "cumulative documenter" where they add the increment value to the previous and record a cumulative sum. Then review the most common documentation type for the whole flowsheet and declare it. 
-
-5. Collate the flowsheets by converting any incremental types into the a cumulative sum. 
-
-6. Once all three sheets are in the cumulative form attempt to guess the `mg_per_dose` by comparing the `mg_given` and `doses_given` flowsheets
-
-7. Takes a median of the three flowsheets to return the best guess in a cumulative sum
+`fetch_pca_data()` pulls every PCA flowsheet row for the cohort's admissions from
+`Measurements`, and joins on what each row means from the
+`dictionary_flowsheet_pca` dictionary.
 
 ```{r}
-
-clean_pca_data <- proccess_pca_data(pca_data)
-
+pca_data <- fetch_pca_data(dataset = cohort)
 ```
 
+The dictionary has one row per PCA flowsheet row (Epic row ID), with:
 
+| Column | Meaning |
+|---|---|
+| `flowsheet_row_epic_id` | The flowsheet row |
+| `simple_generic_name` | The drug, for example "morphine sulfate" or "fentanyl" |
+| `administration_route` | For example "Intravenous Infusion" |
+| `concentration` | The syringe concentration, for example "1mg/ml" or "20mcg/ml", used to turn volume into milligrams |
+| `flowsheet_type` | What the row records: `mg_given`, `volume_given`, `doses_given`, `doses_attempted`, `volume_remaining` or `doses_given_nca` (nurse-controlled) |
+
+Always pass your cohort as `dataset`. Without it, the function processes PCA data
+for every patient in the extract, which is very slow. If the dictionary has
+missing values, the function warns that some drugs may not be totalled correctly.
+
+# 2. Process: `proccess_pca_data()`
+
+`proccess_pca_data()` turns the raw rows into one best estimate of cumulative use
+per admission, drug and hour. It uses the three flowsheet types that measure use
+(`mg_given`, `volume_given` and `doses_given`):
+
+1. **Removes duplicates**, keeping the most recently documented value when one
+   time point was recorded more than once.
+2. **Converts volume to milligrams** using the syringe concentration.
+3. **Finds resets**, where the running total drops by more than
+   `threshold_reset` (50% by default).
+4. **Classifies each nursing shift** (07:00–19:00 and 19:00–07:00) as cumulative
+   or incremental documentation. A shift counts as cumulative when at least
+   `threshold_cumulative` (90% by default) of its values stay the same or rise.
+   The most common style is then applied to the whole record.
+5. **Converts everything to a running total**, adding up incremental values and
+   allowing for resets.
+6. **Estimates the dose per press** by comparing `mg_given` with `doses_given`,
+   so the press count can also be turned into milligrams.
+7. **Takes the median** of the three running totals at each time point, fills
+   hourly gaps by straight-line interpolation, and works out the amount used in
+   each hour.
+
+```{r}
+pca_hourly <- proccess_pca_data(pca_data)
+```
+
+It returns one row per admission, drug and hour:
+
+| Column | Meaning |
+|---|---|
+| `admission_csn`, `simple_generic_name`, `recorded_date` | The admission, drug and hour |
+| `cumulative_sum` | Total mg used so far |
+| `binned_value` | mg used in that hour |
+| `equivelence` | The drug's intravenous morphine-equivalence factor |
+| `cumulative_sum_ome`, `binned_value_ome` | The same two totals as oral morphine equivalent |
+
+Every amount is in **milligrams**, whatever the drug, so fentanyl appears as, for
+example, 0.02 mg rather than 20 micrograms.
+
+# 3. Check: `pca_diagnostics()`
+
+Each step above makes assumptions, so look at a sample of patients before using
+the results. Run the processing with `diagnostics = TRUE`, then pass the result to
+`pca_diagnostics()`. It opens an interactive dashboard that plots each
+admission's raw flowsheet values next to the reconstructed running total, with
+buttons to step through the admissions.
+
+```{r}
+pca_check <- proccess_pca_data(pca_data, diagnostics = TRUE)
+
+pca_diagnostics(pca_check)
+```
+
+The dashboard needs an interactive R session such as RStudio. With
+`diagnostics = TRUE`, `proccess_pca_data()` returns a list for the dashboard
+rather than the hourly table, so run it again without diagnostics for your
+analysis.
+
+If many patients look wrong, try adjusting `threshold_reset` or
+`threshold_cumulative`.
+
+# 4. Use it like any other medication
+
+The hourly table can go through the same filter and calculate steps as the MAR.
+Set `mar_source = "PCA"` so `filter_medication()` knows what it has been given:
+
+```{r}
+# Morphine PCA use in the 24 hours after surgery
+pca_24h <- filter_medication(cohort,
+                             MAR = pca_hourly,
+                             mar_source = "PCA",
+                             medication = "morphine sulfate",
+                             timeframe = "custom",
+                             t0 = "operation_date",
+                             t_int = lubridate::hours(24))
+
+cohort <- calculate_medication_feature(cohort,
+                                       MAR = pca_24h,
+                                       format = "joined",
+                                       feature = "sum_dose",
+                                       feature_name = "pca_morphine_24h_mg")
+```
+
+A few differences from the MAR:
+
+- **Name checks and route filtering aren't available**, because the hourly table
+  has only `simple_generic_name` and no route.
+- **PCA can't be combined with other sources** in one call. Filter it separately
+  and add the results together afterwards.
+- **`calculate_medication_feature()` recognises PCA data** and switches its dose
+  and route checks off. `sum_dose` adds up `binned_value` (mg) and `sum_ome` adds
+  up `binned_value_ome`.
+
+Use `medication = NULL` with `feature = "sum_ome"` for total PCA opioid use across
+drugs. Add it to the MAR's `sum_ome` (see [Medications](medications.html)) for a
+patient's total opioid use including PCA.
+
+> **Known dictionary issue:** one oxycodone row in `dictionary_flowsheet_pca`
+> spells its type `dose_given_nca` rather than `doses_given_nca`
+> ([#80](https://github.com/SAFEHR-data/IMPACTfunctions/issues/80)). It doesn't
+> affect current results, because nurse-controlled rows aren't used in step 2.

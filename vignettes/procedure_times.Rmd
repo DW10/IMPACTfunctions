@@ -1,0 +1,163 @@
+---
+title: "Procedure times"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Procedure times}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  eval = FALSE # The synthetic data has no Phases table, so nothing below is run
+)
+```
+
+> **This article is shown without output.** The synthetic dataset doesn't include
+> the `Phases` table yet
+> ([#91](https://github.com/SAFEHR-data/IMPACTfunctions/issues/91)), so the code
+> can't run here. It runs as written on a real IMPACT extract.
+
+```{r setup}
+library(IMPACTfunctions)
+library(dplyr)
+```
+
+Many studies need to know when an operation started and finished: to measure
+its length, or to start a time window ("opioids in the six hours after surgery")
+at the right moment. The `Phases` table records several time stamps for each
+anaesthetic, but they often disagree. The anaesthetic chart may be opened late,
+closed hours afterwards, or filled in retrospectively.
+`calculate_procedure_times()` reconciles them into one **start time** and one
+**end time** per anaesthetic.
+
+# The time stamps
+
+By default the function uses four start and four end time stamps from `Phases`,
+in the order they normally happen:
+
+| Start columns (`start_time_columns`) | End columns (`end_time_columns`) |
+|---|---|
+| `anaesthesia_start` | `procedure_end` |
+| `anaesthesia_ready` | `patient_out_of_room` |
+| `patient_in_room` | `anaesthesia_end` |
+| `procedure_start` | `in_recovery` |
+
+You can pass your own sets of column names, for example to define the start as
+the patient entering the room rather than knife to skin.
+
+# How a time is chosen
+
+For each anaesthetic, the function measures the **width** of each set: the gap
+between its earliest and latest time stamp.
+
+- **If the width is within the limit** (`start_width_limit`, 90 minutes by
+  default; `end_width_limit`, 60 minutes), the time stamps agree, so it picks the
+  most specific one available:
+  - the start is the **last** start column that isn't missing (usually
+    `procedure_start`);
+  - the end is the **first** end column that isn't missing (usually
+    `procedure_end`).
+- **If the width is over the limit**, at least one time stamp is probably wrong,
+  so it takes the **median** of all the non-missing time stamps in the set. That
+  includes the outlier, but the median limits how far it can pull the result.
+
+## An example
+
+Two anaesthetics, from the example in `?calculate_procedure_times`:
+
+| | Anaesthetic 1 | Anaesthetic 2 |
+|---|---|---|
+| `anaesthesia_start` | 08:00 | 09:00 |
+| `anaesthesia_ready` | 08:15 | 09:10 |
+| `patient_in_room` | 08:20 | 09:15 |
+| `procedure_start` | 08:30 | **11:30** |
+| Start width | 30 min (within 90) | 150 min (over 90) |
+| **Start time** | **08:30** (`procedure_start`) | **09:12:30** (median of the four) |
+| `procedure_end` | 10:00 | 13:00 |
+| `patient_out_of_room` | 10:10 | 13:15 |
+| `anaesthesia_end` | 10:15 | 13:20 |
+| `in_recovery` | 10:30 | 13:45 |
+| End width | 30 min (within 60) | 45 min (within 60) |
+| **End time** | **10:00** (`procedure_end`) | **13:00** (`procedure_end`) |
+
+In anaesthetic 2, `procedure_start` was probably recorded late. Without the width
+check, the operation would appear to have started at 11:30 and lasted 90 minutes
+instead of about four hours.
+
+# Choosing the width limits
+
+The right limits depend on your cohort: a day-case tonsillectomy and a long
+cancer operation have very different gaps between time stamps. Run the function
+with `diagnostics = TRUE` first. Instead of times, it returns two plots showing
+how the start and end widths are distributed, with your current limits marked.
+
+```{r}
+cohort <- cohort_complete_admissions(Procedures) %>%
+  cohort_procedure_codes(cohort_name = "Tonsillectomy",
+                         include_OPCS = c("F34", "F35")) %>%
+  collect()
+
+plots <- calculate_procedure_times(cohort, diagnostics = TRUE)
+
+plots[[1]]  # start widths, with start_width_limit marked
+plots[[2]]  # end widths, with end_width_limit marked
+```
+
+Choose limits that sit above the bulk of the distribution, so only clear
+outliers fall back to the median. Then pass them in:
+
+```{r}
+plots <- calculate_procedure_times(cohort,
+                                   start_width_limit = 60,
+                                   end_width_limit = 45,
+                                   diagnostics = TRUE)
+```
+
+`calculate_procedure_times_diagnostics_plot()` draws each of these plots. You
+won't normally need to call it yourself.
+
+# Getting the times
+
+With `diagnostics = FALSE`, the function returns one row per anaesthetic with
+`mrn`, `admission_csn`, `anaesthesia_csn`, `start_time` and `end_time`.
+`time_column_suffix` is added to the two time columns, which helps when you
+calculate more than one set.
+
+```{r}
+times <- calculate_procedure_times(cohort,
+                                   start_width_limit = 60,
+                                   end_width_limit = 45,
+                                   time_column_suffix = "consensus",
+                                   diagnostics = FALSE)
+
+cohort <- cohort %>%
+  left_join(times %>% select(anaesthesia_csn, start_time_consensus, end_time_consensus),
+            by = "anaesthesia_csn") %>%
+  mutate(procedure_minutes = as.numeric(difftime(end_time_consensus,
+                                                 start_time_consensus,
+                                                 units = "mins")))
+```
+
+Passing your cohort as `dataset` limits the work to its patients, which is much
+faster than processing every row of `Phases`. Join on `anaesthesia_csn`, because
+an admission can include more than one anaesthetic.
+
+## Using the times as a window
+
+The consensus end time makes a better start for a recovery window than
+`operation_date`. Pass it as `t0` to `filter_medication()` or
+`filter_flowsheet_data()`:
+
+```{r}
+recovery_meds <- filter_medication(cohort,
+                                   medication = NULL,
+                                   timeframe = "custom",
+                                   t0 = "end_time_consensus",
+                                   t_int = lubridate::hours(6))
+```
+
+See [Medications](medications.html) and [Flowsheets](flowsheets.html) for more on
+time windows.
