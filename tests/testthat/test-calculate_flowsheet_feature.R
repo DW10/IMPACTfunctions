@@ -30,14 +30,26 @@ test_that("calculate_flowsheet_feature() feature = \"sum_values\"/\"mean_values\
   expect_equal(count_result %>% arrange(admission_csn) %>% pull(v), count_expected %>% arrange(admission_csn) %>% pull(v))
 })
 
-test_that("calculate_flowsheet_feature() feature = \"list_values\" returns a list-column of each admission_csn's values", {
+test_that("calculate_flowsheet_feature() feature = \"median_values\" matches an independent group_by oracle", {
+  pulse <- local_pulse_flowsheet()
+  pulse_df <- pulse %>% collect()
+
+  median_result <- calculate_flowsheet_feature(test_dataset, flowsheet = pulse, format = "table", feature = "median_values", feature_name = "v", verbose = FALSE)
+  median_expected <- pulse_df %>% group_by(admission_csn) %>% summarise(v = median(as.numeric(value), na.rm = TRUE), .groups = "drop")
+  expect_equal(median_result %>% arrange(admission_csn) %>% pull(v), median_expected %>% arrange(admission_csn) %>% pull(v))
+})
+
+test_that("calculate_flowsheet_feature() feature = \"list_values\" returns each admission_csn's values as a \"|\"-separated string", {
   pulse <- local_pulse_flowsheet()
   pulse_df <- pulse %>% collect()
   result <- calculate_flowsheet_feature(test_dataset, flowsheet = pulse, format = "table", feature = "list_values", feature_name = "values", verbose = FALSE)
 
-  expect_type(result$values, "list")
+  expect_type(result$values, "character")
   one_csn <- result$admission_csn[1]
-  expect_setequal(result$values[result$admission_csn == one_csn][[1]], pulse_df$value[pulse_df$admission_csn == one_csn])
+  expect_setequal(
+    strsplit(result$values[result$admission_csn == one_csn], "|", fixed = TRUE)[[1]],
+    as.character(pulse_df$value[pulse_df$admission_csn == one_csn])
+  )
 })
 
 test_that("calculate_flowsheet_feature() format = \"joined\" left-joins the feature onto the full dataset", {
@@ -82,24 +94,16 @@ test_that("calculate_flowsheet_feature() errors on an unrecognised link_column",
   )
 })
 
-test_that("calculate_flowsheet_feature() KNOWN ISSUE: the multiple-flowsheet consistency check never actually triggers", {
-  # `flowsheets_present <- unique(flowsheet %>% select(flowsheet_row_epic_id) %>% collect())`
-  # is a one-column data frame. `length(flowsheets_present)` counts its
-  # *columns* (always 1), not its distinct rows - so
-  # `if (length(flowsheets_present) == 1)` is always TRUE, and the intended
-  # "abort/override when more than one flowsheet is mixed together" check
-  # (which should presumably use nrow(), not length()) is dead code. Mixing
-  # two incompatible flowsheets (e.g. Pulse and BP, different scales/units)
-  # into one sum/mean currently proceeds silently with no error and no need
-  # for override_flowsheet_check = TRUE. Verified there are 2 distinct
-  # flowsheet_row_epic_id values in the combined data below, yet no error is
-  # raised. This looks like a real bug worth a GitHub issue given it can
-  # silently produce meaningless aggregated results.
+test_that("calculate_flowsheet_feature() aborts on multiple flowsheets unless override_flowsheet_check = TRUE", {
   multi <- filter_flowsheet_data(test_dataset, flowsheet = test_measurements, search_string = c("Pulse", "BP"), timeframe = "whole_flowsheet", verbose = FALSE)
   distinct_flowsheets <- multi %>% select(flowsheet_row_epic_id) %>% distinct() %>% collect()
   expect_gt(nrow(distinct_flowsheets), 1) # sanity: genuinely more than one flowsheet in the mix
 
+  expect_error(
+    calculate_flowsheet_feature(test_dataset, flowsheet = multi, format = "table", feature = "count_of_values", feature_name = "x", verbose = FALSE),
+    "Multiple flowsheet IDs"
+  )
   expect_no_error(
-    calculate_flowsheet_feature(test_dataset, flowsheet = multi, format = "table", feature = "sum_values", feature_name = "x", verbose = FALSE)
+    calculate_flowsheet_feature(test_dataset, flowsheet = multi, format = "table", feature = "count_of_values", feature_name = "x", override_flowsheet_check = TRUE, verbose = FALSE)
   )
 })
