@@ -1,7 +1,7 @@
 #' Calculate features across flowsheet data
 #'
 #' For more details see the help vignette:
-#' \code{vignette("extracting_features", package = "IMPACTfunctions")}
+#' \code{vignette("flowsheets", package = "IMPACTfunctions")}
 #'
 #' @param dataset The dataset of patients of interest to return the feature against.
 #' @param flowsheet The subsetted flowsheet from the output of `extract_flowsheet_data()`.

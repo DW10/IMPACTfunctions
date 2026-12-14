@@ -40,7 +40,7 @@ Either a table of the vector of interest of the joined dataset left joined.
 }
 \description{
 For more details see the help vignette:
-\code{vignette("extracting_features", package = "IMPACTfunctions")}
+\code{vignette("medications", package = "IMPACTfunctions")}
 }
 \examples{
 \dontshow{

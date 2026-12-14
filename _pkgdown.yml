@@ -16,7 +16,8 @@ articles:
   navbar: ~
   contents:
   - selecting_cohorts
-  - extracting_features
+  - medications
+  - flowsheets
 - title: Specialist data
   navbar: Specialist data
   contents:
@@ -93,3 +94,4 @@ reference:
 
 redirects:
 - ["articles/intro.html", "articles/IMPACTfunctions.html"]
+- ["articles/extracting_features.html", "articles/medications.html"]

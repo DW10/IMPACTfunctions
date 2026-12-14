@@ -341,5 +341,5 @@ Ways to make the functions themselves faster are discussed in
 
 # Next steps
 
-With a cohort in hand, see [Extracting features](extracting_features.html) to add
-medications and flowsheet measurements to it.
+With a cohort in hand, add features to it from
+[Medications](medications.html) and [Flowsheets](flowsheets.html).
