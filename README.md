@@ -5,7 +5,7 @@
 
 [![Lifecycle:
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
-[![R-CMD-check](https://github.com/SAFEHR-data/IMPACTfunctions/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/SAFEHR-data/IMPACTfunctions/actions/workflows/R-CMD-check.yaml)
+[![R-CMD-check](https://github.com/DW10/IMPACTfunctions/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/DW10/IMPACTfunctions/actions/workflows/R-CMD-check.yaml)
 [![License:
 MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -32,7 +32,7 @@ You can install the development version of IMPACTfunctions from
 
 ``` r
 # Install package from github:
-remotes::install_github("SAFEHR-data/IMPACTfunctions", force=TRUE,
+remotes::install_github("DW10/IMPACTfunctions", force=TRUE,
                         auth_token = gitcreds::gitcreds_get()$password)
 ```
 
@@ -81,7 +81,7 @@ The dataset also contains the following datapoints:
 
 See the [FAQ
 page](https://impactfunctions.dylanwhitaker.co.uk/articles/FAQ.html) (or
-the [source](https://github.com/SAFEHR-data/IMPACTfunctions)) for tips
+the [source](https://github.com/DW10/IMPACTfunctions)) for tips
 on the troubleshooting and explaining common errors. Leave a github
 issue with any more complex issues.
 

@@ -19,7 +19,7 @@ solve it, please add below!
 
 See [Installing packages from GitHub on RStudio Server](https://uclh.slab.com/posts/installing-packages-from-git-hub-on-r-studio-server-b9mpm526) for the full walkthrough.
 
-The UCLH network sits behind a proxy, so downloading the package from GitHub within the network requires the proxy workaround shown in that guide (also included in the [README installation instructions](https://github.com/SAFEHR-data/IMPACTfunctions#installation)) before calling `remotes::install_github()`.
+The UCLH network sits behind a proxy, so downloading the package from GitHub within the network requires the proxy workaround shown in that guide (also included in the [README installation instructions](https://github.com/DW10/IMPACTfunctions#installation)) before calling `remotes::install_github()`.
 
 ## `load_dataset()` function gives error about table names not being in the IMPACT dict
 
@@ -59,7 +59,7 @@ To resolve the error you should follow the following steps:
 
 2. Install an older package version as a temporary fix
 
-- Navigate to [the commit history](https://github.com/SAFEHR-data/IMPACTfunctions/commits/main/) for the main branch
+- Navigate to [the commit history](https://github.com/DW10/IMPACTfunctions/commits/main/) for the main branch
 
 - Pick a older committ that will likley work. Look for "Increment version number to ..." and pick one of these
 
@@ -68,7 +68,7 @@ To resolve the error you should follow the following steps:
 - Within the `install_github`function add the following and paste the SHA to the `ref` arguement.  
 
 ```
-remotes::install_github("SAFEHR-data/IMPACTfunctions", force=TRUE, 
+remotes::install_github("DW10/IMPACTfunctions", force=TRUE, 
                         ref = "67a2a6fe3467adc14bd3288e64dc9f5acef40c28"
                         auth_token = gitcreds::gitcreds_get()$password)
 ```

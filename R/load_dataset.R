@@ -121,7 +121,7 @@ load_dataset <- function(
 
 
   # Check for column name integrity
-  ## THis is a placeholder until github issue: https://github.com/SAFEHR-data/IMPACTfunctions/issues/1 is resolved
+  ## THis is a placeholder until github issue: https://github.com/DW10/IMPACTfunctions/issues/1 is resolved
   ## When we have a updateable schema we can match table AND column names in the logic above.
   ## In the meantime we will apply overwritting to ensure common format.
   ## Missing columns are dellt with using the vignettes and the synthetic dataset (If a col isnt in the synth data, the vignette building will fail. )
