@@ -7,6 +7,37 @@
 * `calculate_flowsheet_feature(feature = "list_values")` now returns a single
   `"|"`-separated string per link column instead of a list-column.
 
+## PCA data
+
+* `proccess_pca_data()` bug fixes (reported from UCLH use):
+  * The cumulative dose count is now multiplied by the fitted bolus size to
+    give mg. It was divided, which gave wrong totals for any bolus other than
+    1 mg (#107).
+  * The bolus candidates are in mg for every drug: fentanyl is now 0.02 / 0.04
+    mg (it was 25 / 50, mcg values compared with mg), and oxycodone (0.5, 1,
+    1.5, 2 mg) is added. New argument `bolus_candidates` lets sites supply
+    their own (#108).
+  * The bolus size is fitted against `volume_given` when there is no
+    `mg_given` row. With neither, the dose count is left out with a warning;
+    previously the first candidate (0.5 mg for morphine) was used silently
+    (#109).
+  * Nurse-controlled analgesia (NCA) rows, previously dropped, are now treated
+    as the amount given in each hour and returned with the new column
+    `delivery = "NCA"` (PCA rows have `delivery = "PCA"`). Admissions with NCA
+    rows only are also handled (#110).
+* `pca_diagnostics()` is easier to read and navigate:
+  * Search for an admission by typing all or part of its `admission_csn`, as
+    well as using Previous/Next (or the arrow keys).
+  * New tables for each admission: the opioids given (drug, PCA/NCA, route,
+    concentration, fitted bolus, times, total and peak hourly mg, OME) and
+    the PCA flowsheets (readings, documentation type, resets flagged).
+  * The plots are split into charted values (in their own units, with a
+    legend for the reset flags), cumulative mg against the best estimate,
+    and hourly mg by drug and delivery.
+  * Admissions with NCA rows only are now listed; they were missing before.
+* `proccess_pca_data(diagnostics = TRUE)` returns a named list (`flowsheet`,
+  `result`, `nca`). The first two elements are unchanged; `nca` is new.
+
 ## Flowsheet data
 
 * `search_flowsheet_name()` follows the `search_drug_names()` pattern:
@@ -58,6 +89,14 @@
 
 * `search_drug_names()` errors on an invalid `search_column` and requires a
   single column for strict search.
+
+# IMPACTfunctions 0.2.1
+
+* The repository moved from `SAFEHR-data/IMPACTfunctions` to
+  `DW10/IMPACTfunctions`. Install with
+  `pak::pkg_install("DW10/IMPACTfunctions")`. The `github_url` and
+  `github_url_issues` datasets, the issue links in error messages and the
+  documentation now point to the new location. Old links redirect.
 
 # IMPACTfunctions 0.2.0
 
